@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
@@ -119,9 +120,10 @@ class _Postcard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final mission = post.completedMission;
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         key: const ValueKey('home-friends-postcard-card'),
@@ -131,11 +133,13 @@ class _Postcard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.slateBorder),
-            gradient: const LinearGradient(
+            border: Border.all(color: context.borderColor),
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppColors.cardWhite, AppColors.brandBluePastel],
+              colors: isDark
+                  ? [context.cardBg, context.subtleBg]
+                  : const [AppColors.cardWhite, AppColors.brandBluePastel],
             ),
           ),
           child: Row(
@@ -146,7 +150,7 @@ class _Postcard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(5, 5, 5, 14),
                   decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
+                    color: isDark ? context.elevatedBg : AppColors.cardWhite,
                     borderRadius: BorderRadius.circular(6),
                     boxShadow: const [
                       BoxShadow(
@@ -163,10 +167,14 @@ class _Postcard extends StatelessWidget {
                       width: 78,
                       height: 86,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stack) => const SizedBox(
+                      errorBuilder: (context, error, stack) => SizedBox(
                         width: 78,
                         height: 86,
-                        child: ColoredBox(color: AppColors.brandBluePastel),
+                        child: ColoredBox(
+                          color: isDark
+                              ? context.subtleBg
+                              : AppColors.brandBluePastel,
+                        ),
                       ),
                     ),
                   ),
@@ -186,7 +194,7 @@ class _Postcard extends StatelessWidget {
                               fontSize: 9.5,
                               letterSpacing: 1.4,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                           ),
                         ),
@@ -205,11 +213,13 @@ class _Postcard extends StatelessWidget {
                             errorBuilder: (_, _, _) => Container(
                               width: 22,
                               height: 22,
-                              color: AppColors.brandBluePastel,
-                              child: const Icon(
+                              color: isDark
+                                  ? context.brandColor.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel,
+                              child: Icon(
                                 Icons.person_rounded,
                                 size: 13,
-                                color: AppColors.brandBlue,
+                                color: context.brandColor,
                               ),
                             ),
                           ),
@@ -223,7 +233,7 @@ class _Postcard extends StatelessWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 height: 1.3,
-                                color: AppColors.slateTextDark,
+                                color: context.textPrimary,
                               ),
                               children: [
                                 TextSpan(
@@ -245,7 +255,7 @@ class _Postcard extends StatelessWidget {
                                           : post.title),
                                   style: GoogleFonts.poppins(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.brandBlue,
+                                    color: context.brandColor,
                                   ),
                                 ),
                               ],
@@ -259,7 +269,7 @@ class _Postcard extends StatelessWidget {
                       post.timeAgo,
                       style: GoogleFonts.poppins(
                         fontSize: 10,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -271,10 +281,10 @@ class _Postcard extends StatelessWidget {
                           onTap: onStamp,
                         ),
                         const SizedBox(width: 14),
-                        const Icon(
+                        Icon(
                           Icons.chat_bubble_outline_rounded,
                           size: 15,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -282,7 +292,7 @@ class _Postcard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ],

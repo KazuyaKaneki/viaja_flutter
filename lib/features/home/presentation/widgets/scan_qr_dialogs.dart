@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
@@ -19,8 +22,9 @@ class ScanQrDialogs {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
+        final isDark = dialogContext.isDarkMode;
         return Dialog(
-          backgroundColor: AppColors.cardWhite,
+          backgroundColor: dialogContext.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
@@ -34,17 +38,15 @@ class ScanQrDialogs {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: const BoxDecoration(
-                    color: AppColors.successGreenPastel,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
+                const ViajaLottie(
+                  asset: ViajaLottieAssets.successCheck,
+                  width: 76,
+                  height: 76,
+                  repeat: false,
+                  fallback: Icon(
                     Icons.check_circle_rounded,
                     color: AppColors.successGreen,
-                    size: 38,
+                    size: 44,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -54,7 +56,7 @@ class ScanQrDialogs {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
+                    color: dialogContext.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -64,7 +66,7 @@ class ScanQrDialogs {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.brandBlueDark,
+                    color: dialogContext.brandColor,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -74,16 +76,24 @@ class ScanQrDialogs {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                    color: isDark
+                        ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                        : AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.rewardAmberBorder),
+                    border: Border.all(
+                      color: isDark
+                          ? AppColors.rewardAmberDark.withValues(alpha: 0.4)
+                          : AppColors.rewardAmberBorder,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.stars_rounded,
-                        color: AppColors.rewardAmberDark,
+                        color: isDark
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberDark,
                         size: 20,
                       ),
                       const SizedBox(width: 6),
@@ -94,7 +104,9 @@ class ScanQrDialogs {
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberText,
+                          color: isDark
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText,
                         ),
                       ),
                     ],

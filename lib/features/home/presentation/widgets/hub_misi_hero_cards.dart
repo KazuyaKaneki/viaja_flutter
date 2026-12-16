@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/animated_streak_flame.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/dashed_border_container.dart';
@@ -38,18 +39,23 @@ class HubLeagueHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final palette = LeagueCardPalette.of(league.currentTier.kind);
     final rankDelta = league.rankDelta;
     final deltaColor = rankDelta < 0
-        ? AppColors.streakOrangeText
+        ? (isDark ? const Color(0xFFFB923C) : AppColors.streakOrangeText)
         : rankDelta == 0
-        ? AppColors.slateTextMuted
-        : AppColors.successGreenText;
+        ? context.textMuted
+        : (isDark ? const Color(0xFF4ADE80) : AppColors.successGreenText);
     final deltaBg = rankDelta < 0
-        ? AppColors.streakOrangePastel
+        ? (isDark
+              ? AppColors.streakOrange.withValues(alpha: 0.18)
+              : AppColors.streakOrangePastel)
         : rankDelta == 0
-        ? AppColors.slateDivider
-        : AppColors.successGreenPastel;
+        ? context.dividerColor
+        : (isDark
+              ? AppColors.successGreen.withValues(alpha: 0.16)
+              : AppColors.successGreenPastel);
     final deltaIcon = rankDelta < 0
         ? Icons.trending_down_rounded
         : rankDelta == 0
@@ -59,7 +65,7 @@ class HubLeagueHeroCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Material(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(24),
         child: InkWell(
           key: const ValueKey('hub-league-card'),
@@ -68,14 +74,18 @@ class HubLeagueHeroCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: palette.border),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.slateTextMedium.withValues(alpha: 0.08),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              border: Border.all(
+                color: isDark ? context.borderColor : palette.border,
+              ),
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: AppColors.slateTextMedium.withValues(alpha: 0.08),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +93,13 @@ class HubLeagueHeroCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                   decoration: BoxDecoration(
-                    gradient: palette.headerGradient,
+                    gradient: isDark
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [context.subtleBg, context.elevatedBg],
+                          )
+                        : palette.headerGradient,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(23),
                     ),
@@ -96,7 +112,9 @@ class HubLeagueHeroCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(13),
                           border: Border.all(
-                            color: AppColors.cardWhite,
+                            color: isDark
+                                ? context.borderLight
+                                : AppColors.cardWhite,
                             width: 2,
                           ),
                         ),
@@ -123,7 +141,9 @@ class HubLeagueHeroCard extends StatelessWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: palette.text,
+                                color: isDark
+                                    ? context.textPrimary
+                                    : palette.text,
                               ),
                             ),
                             Text(
@@ -133,7 +153,7 @@ class HubLeagueHeroCard extends StatelessWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                color: AppColors.slateTextMedium,
+                                color: context.textSecondary,
                               ),
                             ),
                           ],
@@ -141,7 +161,9 @@ class HubLeagueHeroCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Material(
-                        color: AppColors.cardWhite,
+                        color: isDark
+                            ? AppColors.streakOrange.withValues(alpha: 0.18)
+                            : AppColors.cardWhite,
                         borderRadius: BorderRadius.circular(999),
                         child: InkWell(
                           key: const ValueKey('hub-streak-pill'),
@@ -166,7 +188,9 @@ class HubLeagueHeroCard extends StatelessWidget {
                                   style: GoogleFonts.poppins(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.streakOrangeText,
+                                    color: isDark
+                                        ? const Color(0xFFFB923C)
+                                        : AppColors.streakOrangeText,
                                   ),
                                 ),
                               ],
@@ -201,7 +225,9 @@ class HubLeagueHeroCard extends StatelessWidget {
                                     fontSize: 10,
                                     letterSpacing: 1.4,
                                     fontWeight: FontWeight.w700,
-                                    color: palette.text,
+                                    color: isDark
+                                        ? context.brandColor
+                                        : palette.text,
                                   ),
                                 ),
                                 Row(
@@ -213,7 +239,7 @@ class HubLeagueHeroCard extends StatelessWidget {
                                         fontSize: 32,
                                         height: 1.1,
                                         fontWeight: FontWeight.w800,
-                                        color: AppColors.slateTextDark,
+                                        color: context.textPrimary,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -268,7 +294,7 @@ class HubLeagueHeroCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
-                                    color: AppColors.slateTextMuted,
+                                    color: context.textMuted,
                                   ),
                                 ),
                               ],
@@ -288,16 +314,22 @@ class HubLeagueHeroCard extends StatelessWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.rewardAmberPastel,
+                                color: isDark
+                                    ? AppColors.rewardAmberDark.withValues(
+                                        alpha: 0.18,
+                                      )
+                                    : AppColors.rewardAmberPastel,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.bolt_rounded,
                                     size: 14,
-                                    color: AppColors.rewardAmberDark,
+                                    color: isDark
+                                        ? AppColors.rewardAmber
+                                        : AppColors.rewardAmberDark,
                                   ),
                                   const SizedBox(width: 2),
                                   Flexible(
@@ -308,7 +340,9 @@ class HubLeagueHeroCard extends StatelessWidget {
                                       style: GoogleFonts.poppins(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.rewardAmberText,
+                                        color: isDark
+                                            ? AppColors.rewardAmber
+                                            : AppColors.rewardAmberText,
                                       ),
                                     ),
                                   ),
@@ -322,13 +356,13 @@ class HubLeagueHeroCard extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right_rounded,
                             size: 18,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ],
                       ),
@@ -343,8 +377,10 @@ class HubLeagueHeroCard extends StatelessWidget {
                               ? FontWeight.w600
                               : FontWeight.w400,
                           color: league.isInPromotionZone
-                              ? AppColors.successGreenText
-                              : AppColors.slateTextMedium,
+                              ? (isDark
+                                    ? const Color(0xFF4ADE80)
+                                    : AppColors.successGreenText)
+                              : context.textSecondary,
                         ),
                       ),
                     ],
@@ -416,7 +452,7 @@ class _LeagueLadder extends StatelessWidget {
                                 flex: safe,
                                 child: Container(
                                   height: 8,
-                                  color: AppColors.slateBorder,
+                                  color: context.borderColor,
                                 ),
                               ),
                             if (demotion > 0)
@@ -441,7 +477,7 @@ class _LeagueLadder extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: AppColors.brandBlue,
                           border: Border.all(
-                            color: AppColors.cardWhite,
+                            color: context.cardBg,
                             width: 3,
                           ),
                           boxShadow: const [
@@ -470,7 +506,9 @@ class _LeagueLadder extends StatelessWidget {
               Expanded(
                 child: promotion > 0
                     ? _LadderLabel(
-                        color: AppColors.successGreenText,
+                        color: context.isDarkMode
+                            ? const Color(0xFF4ADE80)
+                            : AppColors.successGreenText,
                         label: 'Zona naik 1–$promotion',
                       )
                     : const SizedBox.shrink(),
@@ -479,8 +517,10 @@ class _LeagueLadder extends StatelessWidget {
               Expanded(
                 child: _LadderLabel(
                   color: demotionStart <= total
-                      ? AppColors.streakOrangeText
-                      : AppColors.slateTextMuted,
+                      ? (context.isDarkMode
+                            ? const Color(0xFFFB923C)
+                            : AppColors.streakOrangeText)
+                      : context.textMuted,
                   label: demotionStart <= total
                       ? 'Zona turun $demotionStart–$total'
                       : 'Tidak ada zona turun',
@@ -540,28 +580,35 @@ class HubWeeklyStatCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final journeyCard = _HubHeroStatCard(
       key: const ValueKey('hub-journey-card'),
-      iconWidget: const Icon(
+      iconWidget: Icon(
         Icons.hiking_rounded,
         size: 16,
-        color: AppColors.streakPrimaryBlue,
+        color: isDark ? context.brandColor : AppColors.streakPrimaryBlue,
       ),
       title: 'Jarak Tempuh',
-      titleColor: AppColors.coastalNavy,
+      titleColor: isDark ? context.brandColor : AppColors.coastalNavy,
       value: journey.totalKmLabel,
-      valueColor: AppColors.coastalNavy,
+      valueColor: isDark ? context.textPrimary : AppColors.coastalNavy,
       caption: journey.weeklyGainLabel,
-      captionColor: AppColors.coastalTealText,
-      gradientColors: const [
-        AppColors.coastalSkyLight,
-        AppColors.coastalSkySoft,
-        AppColors.cardWhite,
-      ],
+      captionColor: isDark
+          ? const Color(0xFF38BDF8)
+          : AppColors.coastalTealText,
+      gradientColors: isDark
+          ? [const Color(0xFF0E2A47), const Color(0xFF112138), context.cardBg]
+          : const [
+              AppColors.coastalSkyLight,
+              AppColors.coastalSkySoft,
+              AppColors.cardWhite,
+            ],
       gradientStops: const [0.0, 0.45, 1.0],
-      borderColor: AppColors.coastalSkyStrongBorder,
+      borderColor: isDark
+          ? const Color(0xFF1E3A5F)
+          : AppColors.coastalSkyStrongBorder,
       shadowColor: AppColors.streakPrimaryBlue,
-      chevronColor: AppColors.streakPrimaryBlue,
+      chevronColor: isDark ? context.brandColor : AppColors.streakPrimaryBlue,
       onTap: onJourneyTap,
       visual: _WeeklyBars(days: journey.weekDays),
     );
@@ -571,31 +618,43 @@ class HubWeeklyStatCards extends StatelessWidget {
       iconWidget: AnimatedStreakFlame(isActive: !isZeroStreak, size: 22),
       title: 'Streak',
       titleColor: isZeroStreak
-          ? AppColors.slateTextMuted
-          : AppColors.statPeachText,
+          ? context.textMuted
+          : (isDark ? const Color(0xFFFB923C) : AppColors.statPeachText),
       value: '${streak.currentStreak} hari',
-      valueColor: AppColors.slateTextDark,
+      valueColor: context.textPrimary,
       caption: 'Rekor ${streak.recordStreak} hari',
       captionColor: isZeroStreak
-          ? AppColors.slateTextMuted
-          : AppColors.statPeachText,
+          ? context.textMuted
+          : (isDark ? const Color(0xFFFDBA74) : AppColors.statPeachText),
       gradientColors: isZeroStreak
-          ? const [Color(0xFFF8FAFC), Color(0xFFF1F5F9), AppColors.cardWhite]
-          : const [
-              AppColors.sunriseCream,
-              AppColors.streakOrangePastel,
-              AppColors.cardWhite,
-            ],
+          ? (isDark
+                ? [context.subtleBg, context.cardBg, context.cardBg]
+                : const [
+                    Color(0xFFF8FAFC),
+                    Color(0xFFF1F5F9),
+                    AppColors.cardWhite,
+                  ])
+          : (isDark
+                ? [
+                    const Color(0xFF2E1A0F),
+                    const Color(0xFF211815),
+                    context.cardBg,
+                  ]
+                : const [
+                    AppColors.sunriseCream,
+                    AppColors.streakOrangePastel,
+                    AppColors.cardWhite,
+                  ]),
       gradientStops: const [0.0, 0.4, 1.0],
       borderColor: isZeroStreak
-          ? AppColors.slateBorder
-          : AppColors.streakFlameLight,
+          ? context.borderColor
+          : (isDark ? const Color(0xFF5C2D14) : AppColors.streakFlameLight),
       shadowColor: isZeroStreak
           ? AppColors.slateTextMuted
           : AppColors.streakOrangeDark,
       chevronColor: isZeroStreak
-          ? AppColors.slateTextMuted
-          : AppColors.streakOrangeDark,
+          ? context.textMuted
+          : (isDark ? const Color(0xFFFB923C) : AppColors.streakOrangeDark),
       onTap: onStreakTap,
       visual: _StreakWeekDots(days: streak.weekDays, today: streak.today),
     );
@@ -704,7 +763,9 @@ class _HubHeroStatCard extends StatelessWidget {
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
+                        color: context.isDarkMode
+                            ? context.elevatedBg
+                            : AppColors.cardWhite,
                         borderRadius: BorderRadius.circular(9),
                       ),
                       alignment: Alignment.center,
@@ -784,13 +845,14 @@ class _WeeklyBars extends StatelessWidget {
         if (todayFlags[i] && values[i] > 0) true,
     ].isNotEmpty;
 
+    final isDark = context.isDarkMode;
     return Semantics(
       label: 'Jarak 7 hari terakhir',
       child: Container(
         height: 52,
         padding: const EdgeInsets.fromLTRB(2, 6, 2, 5),
         decoration: BoxDecoration(
-          color: AppColors.coastalSkySoft,
+          color: isDark ? context.subtleBg : AppColors.coastalSkySoft,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -823,8 +885,12 @@ class _WeeklyBars extends StatelessWidget {
                                     (!hasTodayGain && values[i] == max))
                             ? null
                             : values[i] > 0
-                            ? AppColors.coastalSkyMid
-                            : AppColors.coastalSkyBorder,
+                            ? (isDark
+                                  ? context.brandColor.withValues(alpha: 0.45)
+                                  : AppColors.coastalSkyMid)
+                            : (isDark
+                                  ? context.borderColor
+                                  : AppColors.coastalSkyBorder),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -838,8 +904,10 @@ class _WeeklyBars extends StatelessWidget {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: todayFlags[i]
-                            ? AppColors.coastalNavy
-                            : AppColors.streakBodyText,
+                            ? (isDark
+                                  ? context.textPrimary
+                                  : AppColors.coastalNavy)
+                            : context.textMuted,
                       ),
                     ),
                   ],
@@ -861,13 +929,16 @@ class _StreakWeekDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Semantics(
       label: 'Streak minggu ini',
       child: Container(
         height: 52,
         padding: const EdgeInsets.fromLTRB(2, 6, 2, 5),
         decoration: BoxDecoration(
-          color: AppColors.streakOrangePastel,
+          color: isDark
+              ? AppColors.streakOrange.withValues(alpha: 0.12)
+              : AppColors.streakOrangePastel,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -893,8 +964,12 @@ class _StreakWeekDots extends StatelessWidget {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: days[i].date == today
-                            ? AppColors.statPeachText
-                            : AppColors.sunriseAmberDeep,
+                            ? (isDark
+                                  ? const Color(0xFFFB923C)
+                                  : AppColors.statPeachText)
+                            : (isDark
+                                  ? context.textMuted
+                                  : AppColors.sunriseAmberDeep),
                       ),
                     ),
                   ],
@@ -915,6 +990,7 @@ class _StreakDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     switch (status) {
       case StreakWeekDayStatus.done:
         return Container(
@@ -935,7 +1011,7 @@ class _StreakDot extends StatelessWidget {
           width: 18,
           height: 18,
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: isDark ? context.cardBg : AppColors.white,
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.streakOrangeDark, width: 2),
           ),
@@ -950,17 +1026,19 @@ class _StreakDot extends StatelessWidget {
         return Container(
           width: 13,
           height: 13,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.streakPeachBorder,
+            color: isDark
+                ? AppColors.streakOrange.withValues(alpha: 0.25)
+                : AppColors.streakPeachBorder,
           ),
         );
       case StreakWeekDayStatus.future:
-        return const DashedBorderContainer(
+        return DashedBorderContainer(
           isCircle: true,
           width: 13,
           height: 13,
-          backgroundColor: AppColors.white,
+          backgroundColor: isDark ? context.cardBg : AppColors.white,
           color: AppColors.streakFlameLight,
           strokeWidth: 1.5,
           dashLength: 2.5,

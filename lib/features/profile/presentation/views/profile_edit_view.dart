@@ -10,6 +10,7 @@ import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
@@ -95,7 +96,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -111,7 +112,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: sheetContext.borderColor,
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),
@@ -119,8 +120,10 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
               Container(
                 width: 52,
                 height: 52,
-                decoration: const BoxDecoration(
-                  color: AppColors.errorRedPastel,
+                decoration: BoxDecoration(
+                  color: sheetContext.isDarkMode
+                      ? AppColors.badgeRed.withValues(alpha: 0.18)
+                      : AppColors.errorRedPastel,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -136,7 +139,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                 style: GoogleFonts.poppins(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: sheetContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -145,7 +148,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppColors.slateTextMuted,
+                  color: sheetContext.textSecondary,
                   height: 1.45,
                 ),
               ),
@@ -159,7 +162,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                         key: const ValueKey('profile-edit-remove-avatar-cancel'),
                         onPressed: () => Navigator.of(sheetContext).pop(false),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.slateBorder),
+                          side: BorderSide(color: sheetContext.borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -169,7 +172,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: sheetContext.textPrimary,
                           ),
                         ),
                       ),
@@ -243,7 +246,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     final action = await showViajaBottomSheet<_ProfilePhotoAction>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -259,7 +262,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateDivider,
+                    color: sheetContext.dividerColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -270,7 +273,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
+                  color: sheetContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -279,13 +282,15 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                 leading: Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                  decoration: BoxDecoration(
+                    color: sheetContext.isDarkMode
+                        ? sheetContext.brandColor.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.photo_camera_rounded,
-                    color: AppColors.brandBlue,
+                    color: sheetContext.brandColor,
                     size: 20,
                   ),
                 ),
@@ -294,14 +299,14 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.navyDarkText,
+                    color: sheetContext.textPrimary,
                   ),
                 ),
                 subtitle: Text(
                   'Gunakan kamera untuk mengambil foto baru',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: sheetContext.textSecondary,
                   ),
                 ),
                 onTap: () =>
@@ -312,8 +317,10 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                 leading: Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppColors.successGreenPastel,
+                  decoration: BoxDecoration(
+                    color: sheetContext.isDarkMode
+                        ? AppColors.successGreen.withValues(alpha: 0.16)
+                        : AppColors.successGreenPastel,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -327,29 +334,31 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.navyDarkText,
+                    color: sheetContext.textPrimary,
                   ),
                 ),
                 subtitle: Text(
                   'Pilih foto dari penyimpanan perangkat kamu',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: sheetContext.textSecondary,
                   ),
                 ),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_ProfilePhotoAction.gallery),
               ),
               if (canRemoveAvatar) ...[
-                const Divider(color: AppColors.slateDivider, height: 12),
+                Divider(color: sheetContext.dividerColor, height: 12),
                 ListTile(
                   key: const ValueKey('profile-edit-remove-avatar-option'),
                   contentPadding: EdgeInsets.zero,
                   leading: Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(
-                      color: AppColors.errorRedPastel,
+                    decoration: BoxDecoration(
+                      color: sheetContext.isDarkMode
+                          ? AppColors.badgeRed.withValues(alpha: 0.16)
+                          : AppColors.errorRedPastel,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -370,7 +379,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     'Kembalikan ke foto profil bawaan',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextMuted,
+                      color: sheetContext.textSecondary,
                     ),
                   ),
                   onTap: () => Navigator.of(sheetContext).pop(
@@ -481,7 +490,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
       title: 'Buang perubahan?',
       message: 'Perubahan yang belum disimpan akan hilang.',
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         appBar: AppBar(
           backgroundColor: AppColors.brandBlue,
           elevation: 0,
@@ -529,10 +538,10 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.visibility_outlined,
                         size: 14,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -540,7 +549,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                           'Pratinjau paspor berubah saat kamu mengetik',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: AppColors.slateTextMuted,
+                            color: context.textSecondary,
                           ),
                         ),
                       ),
@@ -563,18 +572,20 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                         top: 10,
                         right: 12,
                         child: Material(
-                          color: AppColors.cardWhite.withValues(alpha: 0.9),
+                          color: context.cardBg.withValues(alpha: 0.9),
                           shape: const CircleBorder(),
                           elevation: 2,
                           child: InkWell(
                             customBorder: const CircleBorder(),
                             onTap: () => _pickImage(isAvatar: false),
-                            child: const Padding(
-                              padding: EdgeInsets.all(8),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
                               child: Icon(
                                 Icons.camera_alt_rounded,
                                 size: 18,
-                                color: AppColors.brandBlueDark,
+                                color: context.isDarkMode
+                                    ? context.brandColor
+                                    : AppColors.brandBlueDark,
                               ),
                             ),
                           ),
@@ -589,7 +600,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                               height: 120,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.cardWhite,
+                                color: context.cardBg,
                                 border: Border.all(
                                   color: AppColors.brandBlue,
                                   width: 4,
@@ -639,7 +650,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   style: GoogleFonts.poppins(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -647,7 +658,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   '@${profile.username}',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: context.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -656,17 +667,25 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     height: 26,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.brandBluePastel),
+                      border: Border.all(
+                        color: context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.35)
+                            : AppColors.brandBluePastel,
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.explore,
                           size: 12,
-                          color: AppColors.brandBlueDark,
+                          color: context.isDarkMode
+                              ? context.brandColor
+                              : AppColors.brandBlueDark,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -674,7 +693,9 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlueDark,
+                            color: context.isDarkMode
+                                ? context.brandColor
+                                : AppColors.brandBlueDark,
                           ),
                         ),
                       ],
@@ -688,16 +709,18 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.slateDivider),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
+                    border: Border.all(color: context.dividerColor),
+                    boxShadow: context.isDarkMode
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: AppColors.shadowLight,
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -733,7 +756,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                             '${_bioController.text.length}/$_bioMaxLength',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextLight,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -787,9 +810,9 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pageBackground,
+                          color: context.subtleBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.slateBorder),
+                          border: Border.all(color: context.borderColor),
                         ),
                         child: Row(
                           children: [
@@ -798,16 +821,18 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                               height: 36,
                               decoration: BoxDecoration(
                                 color: isContributor
-                                    ? AppColors.brandBluePastel
-                                    : AppColors.slateDivider,
+                                    ? (context.isDarkMode
+                                          ? context.brandColor.withValues(alpha: 0.16)
+                                          : AppColors.brandBluePastel)
+                                    : context.dividerColor,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 Icons.verified_user_rounded,
                                 size: 20,
                                 color: isContributor
-                                    ? AppColors.brandBlue
-                                    : AppColors.slateTextLight,
+                                    ? context.brandColor
+                                    : context.textMuted,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -820,14 +845,14 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.slateTextDark,
+                                      color: context.textPrimary,
                                     ),
                                   ),
                                   Text(
                                     'Akses Pusat Kreator & Manajemen Konten',
                                     style: GoogleFonts.poppins(
                                       fontSize: 10,
-                                      color: AppColors.slateTextMuted,
+                                      color: context.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -842,8 +867,10 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                               ),
                               decoration: BoxDecoration(
                                 color: isContributor
-                                    ? AppColors.brandBluePastel
-                                    : AppColors.slateDivider,
+                                    ? (context.isDarkMode
+                                          ? context.brandColor.withValues(alpha: 0.16)
+                                          : AppColors.brandBluePastel)
+                                    : context.dividerColor,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
@@ -852,8 +879,10 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: isContributor
-                                      ? AppColors.brandBlueDark
-                                      : AppColors.slateTextMuted,
+                                      ? (context.isDarkMode
+                                            ? context.brandColor
+                                            : AppColors.brandBlueDark)
+                                      : context.textSecondary,
                                 ),
                               ),
                             ),
@@ -962,7 +991,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).maybePop(),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.slateBorder),
+                            side: BorderSide(color: context.borderColor),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -972,7 +1001,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextMuted,
+                              color: context.textSecondary,
                             ),
                           ),
                         ),
@@ -1000,12 +1029,18 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     Color? badgeFg;
     if (!isValid) {
       badgeText = 'Format tidak valid';
-      badgeBg = AppColors.socialPinkPastel;
+      badgeBg = context.isDarkMode
+          ? AppColors.badgeRed.withValues(alpha: 0.16)
+          : AppColors.socialPinkPastel;
       badgeFg = AppColors.badgeRed;
     } else if (isChanged) {
       badgeText = 'Dicek saat disimpan';
-      badgeBg = AppColors.skyBlueBadge;
-      badgeFg = AppColors.brandBlueDark;
+      badgeBg = context.isDarkMode
+          ? context.brandColor.withValues(alpha: 0.16)
+          : AppColors.skyBlueBadge;
+      badgeFg = context.isDarkMode
+          ? context.brandColor
+          : AppColors.brandBlueDark;
     }
 
     return Row(
@@ -1059,7 +1094,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
       style: GoogleFonts.poppins(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: AppColors.slateTextDark,
+        color: context.textPrimary,
       ),
     );
   }
@@ -1078,9 +1113,11 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: readOnly ? AppColors.pageBackground : AppColors.cardWhite,
+        color: readOnly
+            ? context.subtleBg
+            : (context.isDarkMode ? context.elevatedBg : AppColors.cardWhite),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: TextField(
         key: key,
@@ -1096,17 +1133,20 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
         style: GoogleFonts.poppins(
           fontSize: 13,
           fontWeight: FontWeight.w500,
-          color: readOnly ? AppColors.slateTextMuted : AppColors.slateTextDark,
+          color: readOnly ? context.textSecondary : context.textPrimary,
         ),
         decoration: InputDecoration(
-          prefixIcon: Icon(icon, size: 20, color: AppColors.brandBlue),
+          filled: false,
+          prefixIcon: Icon(icon, size: 20, color: context.brandColor),
           suffixIcon: suffixIcon,
           hintText: hint,
           hintStyle: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 12,

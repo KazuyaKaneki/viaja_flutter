@@ -2,6 +2,7 @@ import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
@@ -56,11 +57,11 @@ class ExplorationSheetCardPopular extends StatelessWidget {
           ExplorationSheetCardDimensions.cardPadding,
         ),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(
             ExplorationSheetCardDimensions.cardRadius,
           ),
-          border: Border.all(color: AppColors.slateBorder, width: 1),
+          border: Border.all(color: context.borderColor, width: 1),
           boxShadow: [
             BoxShadow(
               color: AppColors.shadowLight,
@@ -93,9 +94,9 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                                   ),
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) =>
-                                      _buildPlaceholder(),
+                                      _buildPlaceholder(context),
                                 )
-                              : _buildPlaceholder(),
+                              : _buildPlaceholder(context),
                           Positioned(
                             left: 4,
                             right: 4,
@@ -177,7 +178,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: ExplorationSheetCardDimensions.titleFontSize,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -190,7 +191,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: ExplorationSheetCardDimensions.subtitleFontSize,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -204,8 +205,12 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                       children: [
                         ViajaChip(
                           label: ratingText,
-                          backgroundColor: AppColors.rewardAmberPastel,
-                          textColor: AppColors.rewardAmberText,
+                          backgroundColor: context.isDarkMode
+                              ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                              : AppColors.rewardAmberPastel,
+                          textColor: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText,
                           fontSize: ExplorationSheetCardDimensions.chipFontSize,
                           padding: const EdgeInsets.symmetric(
                             horizontal: ExplorationSheetCardDimensions
@@ -219,8 +224,12 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                         ),
                         ViajaChip(
                           label: xpText,
-                          backgroundColor: AppColors.brandBluePastel,
-                          textColor: AppColors.brandBlueDark,
+                          backgroundColor: context.isDarkMode
+                              ? context.brandColor.withValues(alpha: 0.16)
+                              : AppColors.brandBluePastel,
+                          textColor: context.isDarkMode
+                              ? context.brandColor
+                              : AppColors.brandBlueDark,
                           fontSize: ExplorationSheetCardDimensions.chipFontSize,
                           padding: const EdgeInsets.symmetric(
                             horizontal: ExplorationSheetCardDimensions
@@ -237,8 +246,12 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                             'popular-sheet-card-checkins-${destination.id}',
                           ),
                           label: destination.checkInCountLabel,
-                          backgroundColor: AppColors.statMintPastel,
-                          textColor: AppColors.statMintText,
+                          backgroundColor: context.isDarkMode
+                              ? AppColors.statMintText.withValues(alpha: 0.16)
+                              : AppColors.statMintPastel,
+                          textColor: context.isDarkMode
+                              ? const Color(0xFF34D399)
+                              : AppColors.statMintText,
                           fontSize: ExplorationSheetCardDimensions.chipFontSize,
                           padding: const EdgeInsets.symmetric(
                             horizontal: ExplorationSheetCardDimensions
@@ -274,12 +287,12 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                               context,
                               destination,
                             ),
-                        child: const Padding(
-                          padding: EdgeInsets.only(bottom: 4),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
                           child: Icon(
                             Icons.share_outlined,
                             size: 18,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -299,7 +312,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                             size: 20,
                             color: isFavorite
                                 ? AppColors.socialPink
-                                : AppColors.slateTextMuted,
+                                : context.textMuted,
                           ),
                         ),
                       ),
@@ -311,7 +324,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: ExplorationSheetCardDimensions.titleFontSize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -325,7 +338,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                         shape: BoxShape.circle,
                         color: destination.isOpen
                             ? AppColors.successGreen
-                            : AppColors.slateTextMuted,
+                            : context.textMuted,
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -335,8 +348,10 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: destination.isOpen
-                            ? AppColors.successGreenDark
-                            : AppColors.slateTextMuted,
+                            ? (context.isDarkMode
+                                ? const Color(0xFF4ADE80)
+                                : AppColors.successGreenDark)
+                            : context.textMuted,
                       ),
                     ),
                   ],
@@ -350,16 +365,16 @@ class ExplorationSheetCardPopular extends StatelessWidget {
            );
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
     return Container(
       width: ExplorationSheetCardDimensions.thumbnailSize,
       height: ExplorationSheetCardDimensions.thumbnailSize,
-      color: AppColors.pageBackground,
-      child: const Center(
+      color: context.pageBg,
+      child: Center(
         child: Icon(
           Icons.image_outlined,
           size: ExplorationSheetCardDimensions.placeholderIconSize,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
     );

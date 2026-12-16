@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_pressable.dart';
 
 class SearchBackButton extends StatelessWidget {
@@ -31,14 +31,14 @@ class SearchBackButton extends StatelessWidget {
             width: 40,
             height: 40,
             child: Material(
-              color: backgroundColor ?? AppColors.cardWhite,
+              color: backgroundColor ?? context.cardBg,
               borderRadius: radius,
               child: InkWell(
                 onTap: onPressed ?? () => AppNav.maybePop(context),
                 borderRadius: radius,
                 child: Icon(
                   Icons.arrow_back_rounded,
-                  color: iconColor ?? AppColors.brandBlue,
+                  color: iconColor ?? context.brandColor,
                   size: isCircle ? 20 : 24,
                 ),
               ),

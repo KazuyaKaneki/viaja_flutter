@@ -6,6 +6,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
@@ -48,17 +49,21 @@ class FeedPostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.slateTextDark.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: isDark ? Border.all(color: context.borderColor) : null,
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.slateTextDark.withValues(alpha: 0.08),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -143,8 +148,12 @@ class FeedPostCard extends StatelessWidget {
                             height: 34,
                             decoration: BoxDecoration(
                               color: isSaved
-                                  ? AppColors.brandBluePastel
-                                  : AppColors.pageBackground,
+                                  ? (context.isDarkMode
+                                        ? context.brandColor.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : AppColors.brandBluePastel)
+                                  : context.subtleBg,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             alignment: Alignment.center,
@@ -153,8 +162,8 @@ class FeedPostCard extends StatelessWidget {
                                   ? Icons.bookmark_rounded
                                   : Icons.bookmark_border_rounded,
                               color: isSaved
-                                  ? AppColors.brandBlue
-                                  : AppColors.slateTextMuted,
+                                  ? context.brandColor
+                                  : context.textMuted,
                               size: 19,
                             ),
                           ),
@@ -172,7 +181,7 @@ class FeedPostCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       height: 1.45,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                 ],
@@ -282,7 +291,7 @@ class _PostAuthor extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.navyDarkText,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -290,8 +299,12 @@ class _PostAuthor extends StatelessWidget {
                     const SizedBox(width: 6),
                     ViajaChip(
                       label: post.level,
-                      backgroundColor: AppColors.brandBluePastel,
-                      textColor: AppColors.brandBlueDark,
+                      backgroundColor: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
+                      textColor: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark,
                       fontSize: 9,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -342,7 +355,7 @@ class _PostAuthor extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pageBackground,
+                          color: context.subtleBg,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -456,21 +469,21 @@ class _PostAuthor extends StatelessWidget {
     showViajaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: ctx.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Hapus Postingan?',
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.navyDarkText,
+            color: ctx.textPrimary,
           ),
         ),
         content: Text(
           'Apakah kamu yakin ingin menghapus postingan perjalanan ini?',
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextDark,
+            color: ctx.textSecondary,
           ),
         ),
         actions: [
@@ -811,7 +824,7 @@ class _PostPhotoState extends State<_PostPhoto> {
         index,
       ),
       child: ColoredBox(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         child: SizedBox.expand(
           child: FeedMediaPickerHelper.buildImageWidget(
             path,
@@ -973,7 +986,7 @@ class _InteractionButton extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ],
@@ -998,7 +1011,7 @@ class _InteractionButton extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.pageBackground,
+                    color: context.subtleBg,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: rowContent,

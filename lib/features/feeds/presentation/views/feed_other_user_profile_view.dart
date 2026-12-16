@@ -13,6 +13,7 @@ import 'package:viaja_app/features/profile/presentation/view_models/profile_styl
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_travel_odometer.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -82,9 +83,11 @@ class FeedOtherUserProfileView extends ConsumerWidget {
           .when(
             data: (profile) => _buildProfile(context, ref, profile),
             loading: () => _messageScaffold(
-              const CircularProgressIndicator(color: AppColors.brandBlue),
+              context,
+              CircularProgressIndicator(color: context.brandColor),
             ),
             error: (error, _) => _messageScaffold(
+              context,
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -92,7 +95,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                     error is ApiException && error.statusCode == 404
                         ? 'Pengguna tidak ditemukan'
                         : 'Profil tidak dapat dimuat',
-                    style: GoogleFonts.poppins(color: AppColors.slateTextMuted),
+                    style: GoogleFonts.poppins(color: context.textMuted),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
@@ -102,7 +105,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                       'Coba lagi',
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ),
                   ),
@@ -117,18 +120,19 @@ class FeedOtherUserProfileView extends ConsumerWidget {
         (sourceFollower != null ? profileFromFollower(sourceFollower) : null);
     if (profile == null) {
       return _messageScaffold(
+        context,
         Text(
           'Pengguna tidak ditemukan',
-          style: GoogleFonts.poppins(color: AppColors.slateTextMuted),
+          style: GoogleFonts.poppins(color: context.textMuted),
         ),
       );
     }
     return _buildProfile(context, ref, profile);
   }
 
-  Widget _messageScaffold(Widget body) {
+  Widget _messageScaffold(BuildContext context, Widget body) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         leadingWidth: 56,
@@ -207,7 +211,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -268,10 +272,10 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.block_rounded,
                       size: 16,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -279,7 +283,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                   ],
@@ -441,21 +445,21 @@ class FeedOtherUserProfileView extends ConsumerWidget {
     showViajaDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: context.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Blokir ${profile.name}?',
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.navyDarkText,
+            color: context.textPrimary,
           ),
         ),
         content: Text(
           'Kamu tidak akan melihat postingan dan aktivitas dari penjelajah ini lagi di linimasa Feeds.',
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextDark,
+            color: context.textSecondary,
           ),
         ),
         actions: [
@@ -466,7 +470,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ),
@@ -546,7 +550,7 @@ class _OtherUserHeader extends StatelessWidget {
                   height: 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.cardWhite,
+                    color: context.cardBg,
                     border: Border.all(color: AppColors.brandBlue, width: 4),
                     boxShadow: const [
                       BoxShadow(
@@ -560,7 +564,9 @@ class _OtherUserHeader extends StatelessWidget {
                     child: feedPathImage(
                       profile.avatarPath,
                       fallback: Container(
-                        color: AppColors.missionPurplePastel,
+                        color: context.isDarkMode
+                            ? AppColors.missionPurple.withValues(alpha: 0.16)
+                            : AppColors.missionPurplePastel,
                         alignment: Alignment.center,
                         child: Text(
                           _initials(profile.name),
@@ -588,7 +594,7 @@ class _OtherUserHeader extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -597,7 +603,7 @@ class _OtherUserHeader extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(height: 10),
@@ -608,8 +614,12 @@ class _OtherUserHeader extends StatelessWidget {
                 children: [
                   ViajaChip(
                     label: profile.levelTitle,
-                    backgroundColor: AppColors.brandBluePastel,
-                    textColor: AppColors.brandBlueDark,
+                    backgroundColor: context.isDarkMode
+                        ? AppColors.brandBlue.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
+                    textColor: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ],
               ),
@@ -619,7 +629,7 @@ class _OtherUserHeader extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.slateTextMedium,
+                  color: context.textSecondary,
                   height: 1.5,
                 ),
               ),
@@ -648,14 +658,14 @@ class _FollowButton extends StatelessWidget {
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
           backgroundColor: isFollowed
-              ? AppColors.cardWhite
+              ? context.cardBg
               : AppColors.brandBlue,
           foregroundColor: isFollowed
-              ? AppColors.slateTextDark
+              ? context.textPrimary
               : AppColors.cardWhite,
           elevation: isFollowed ? 0 : 2,
           side: isFollowed
-              ? const BorderSide(color: AppColors.slateBorder)
+              ? BorderSide(color: context.borderColor)
               : BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
@@ -687,9 +697,9 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
+        border: Border.all(color: context.dividerColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -709,13 +719,15 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.rewardAmberPastel,
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                      : AppColors.rewardAmberPastel,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -723,7 +735,9 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.rewardAmberDark,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber
+                        : AppColors.rewardAmberDark,
                   ),
                 ),
               ),
@@ -736,7 +750,7 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
                 'Belum ada lencana',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
               ),
             ),
@@ -744,7 +758,7 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
             children: [
               for (int i = 0; i < displayBadges.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _buildBadgeItem(badge: displayBadges[i])),
+                Expanded(child: _buildBadgeItem(context, badge: displayBadges[i])),
               ],
             ],
           ),
@@ -753,13 +767,20 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
     );
   }
 
-  Widget _buildBadgeItem({required FeedOtherUserBadge badge}) {
+  Widget _buildBadgeItem(
+    BuildContext context, {
+    required FeedOtherUserBadge badge,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
       decoration: BoxDecoration(
-        color: _getBadgeBg(badge),
+        color: context.isDarkMode ? context.subtleBg : _getBadgeBg(badge),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _getBadgeBorder(badge)),
+        border: Border.all(
+          color: context.isDarkMode
+              ? context.borderColor
+              : _getBadgeBorder(badge),
+        ),
       ),
       child: Column(
         children: [
@@ -792,7 +813,7 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
             ),
           ),
         ],

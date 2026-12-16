@@ -466,20 +466,58 @@ class FeedsRemoteRepository implements FeedsRepository {
     );
   }
 
+  Future<({List<FollowerUser> items, bool hasMore})> fetchFollowersPage(
+    String userId, {
+    int page = 1,
+    int perPage = 15,
+    String? search,
+  }) async {
+    final response = await _apiService.getFollowers(
+      userId,
+      page: page,
+      perPage: perPage,
+      search: search,
+    );
+    final list = _extractList(response);
+    return (
+      items: [
+        for (final item in list.whereType<Map<String, dynamic>>())
+          _parseFollower(item),
+      ],
+      hasMore: _hasNextPage(response, page),
+    );
+  }
+
+  Future<({List<FollowerUser> items, bool hasMore})> fetchFollowingPage(
+    String userId, {
+    int page = 1,
+    int perPage = 15,
+    String? search,
+  }) async {
+    final response = await _apiService.getFollowing(
+      userId,
+      page: page,
+      perPage: perPage,
+      search: search,
+    );
+    final list = _extractList(response);
+    return (
+      items: [
+        for (final item in list.whereType<Map<String, dynamic>>())
+          _parseFollower(item),
+      ],
+      hasMore: _hasNextPage(response, page),
+    );
+  }
+
   Future<List<FollowerUser>> fetchFollowers(String userId) async {
-    final list = _extractList(await _apiService.getFollowers(userId));
-    return [
-      for (final item in list.whereType<Map<String, dynamic>>())
-        _parseFollower(item),
-    ];
+    final page = await fetchFollowersPage(userId);
+    return page.items;
   }
 
   Future<List<FollowerUser>> fetchFollowing(String userId) async {
-    final list = _extractList(await _apiService.getFollowing(userId));
-    return [
-      for (final item in list.whereType<Map<String, dynamic>>())
-        _parseFollower(item),
-    ];
+    final page = await fetchFollowingPage(userId);
+    return page.items;
   }
 
   /// Ids of the travelers [userId] follows.

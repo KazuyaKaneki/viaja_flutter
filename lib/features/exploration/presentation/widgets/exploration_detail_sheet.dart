@@ -20,6 +20,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
@@ -408,7 +409,7 @@ class _ExplorationDetailSheetState
             width: 36,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.slateBorder,
+              color: context.borderColor,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -730,7 +731,7 @@ class _ExplorationDetailSheetState
       builder: (context, scrollController) {
         _sheetScrollController = scrollController;
         return ClippedSheetSurface(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: const [
             BoxShadow(
@@ -822,14 +823,14 @@ class _ExplorationDetailSheetState
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_up_rounded,
               size: 16,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
           ],
         ),
@@ -867,7 +868,9 @@ class _ExplorationDetailSheetState
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.successGreenPastel,
+                  color: context.isDarkMode
+                      ? AppColors.successGreen.withValues(alpha: 0.14)
+                      : AppColors.successGreenPastel,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.successGreen, width: 1.5),
                 ),
@@ -897,7 +900,9 @@ class _ExplorationDetailSheetState
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.successGreenDark,
+                              color: context.isDarkMode
+                                  ? const Color(0xFF4ADE80)
+                                  : AppColors.successGreenDark,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -908,7 +913,9 @@ class _ExplorationDetailSheetState
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.statMintText,
+                              color: context.isDarkMode
+                                  ? const Color(0xFF34D399)
+                                  : AppColors.statMintText,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -982,16 +989,24 @@ class _ExplorationDetailSheetState
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber.withValues(alpha: 0.14)
+                        : AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.rewardAmberBorder),
+                    border: Border.all(
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.35)
+                          : AppColors.rewardAmberBorder,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.schedule_rounded,
                         size: 16,
-                        color: AppColors.rewardAmberDark,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberDark,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -1000,7 +1015,9 @@ class _ExplorationDetailSheetState
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.rewardAmberText,
+                            color: context.isDarkMode
+                                ? AppColors.rewardAmber
+                                : AppColors.rewardAmberText,
                           ),
                         ),
                       ),
@@ -1020,16 +1037,16 @@ class _ExplorationDetailSheetState
                     height: 42,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.slateBorder,
+                      color: context.borderColor,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.lock_rounded,
                           size: 16,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                         const SizedBox(width: 8),
                         Flexible(
@@ -1038,7 +1055,7 @@ class _ExplorationDetailSheetState
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1058,7 +1075,7 @@ class _ExplorationDetailSheetState
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                     children: [
                       const TextSpan(text: 'Check-in memberi '),
@@ -1066,7 +1083,9 @@ class _ExplorationDetailSheetState
                         text: '+${destination.xpReward} XP',
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberDark,
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberDark,
                         ),
                       ),
                       const TextSpan(text: ' dan Stempel Paspor'),
@@ -1100,7 +1119,9 @@ class _ExplorationDetailSheetState
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.successGreenPastel,
+                  color: context.isDarkMode
+                      ? AppColors.successGreen.withValues(alpha: 0.14)
+                      : AppColors.successGreenPastel,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.successGreen, width: 1.5),
                 ),
@@ -1128,7 +1149,9 @@ class _ExplorationDetailSheetState
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.successGreenDark,
+                          color: context.isDarkMode
+                              ? const Color(0xFF4ADE80)
+                              : AppColors.successGreenDark,
                         ),
                       ),
                     ),
@@ -1138,16 +1161,24 @@ class _ExplorationDetailSheetState
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.rewardAmberPastel,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.rewardAmberBorder),
+                        border: Border.all(
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber.withValues(alpha: 0.35)
+                              : AppColors.rewardAmberBorder,
+                        ),
                       ),
                       child: Text(
                         '+${ref.watch(checkInXpAwardedProvider)[destination.id] ?? destination.xpReward} XP',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberDark,
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberDark,
                         ),
                       ),
                     ),
@@ -1217,7 +1248,9 @@ class _ExplorationDetailSheetState
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.successGreenPastel,
+                            color: context.isDarkMode
+                                ? AppColors.successGreen.withValues(alpha: 0.16)
+                                : AppColors.successGreenPastel,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: AppColors.successGreen.withValues(
@@ -1228,10 +1261,12 @@ class _ExplorationDetailSheetState
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.check_circle_rounded,
                                 size: 14,
-                                color: AppColors.successGreenDark,
+                                color: context.isDarkMode
+                                    ? const Color(0xFF4ADE80)
+                                    : AppColors.successGreenDark,
                               ),
                               const SizedBox(width: 5),
                               Text(
@@ -1239,7 +1274,9 @@ class _ExplorationDetailSheetState
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.successGreenDark,
+                                  color: context.isDarkMode
+                                      ? const Color(0xFF4ADE80)
+                                      : AppColors.successGreenDark,
                                 ),
                               ),
                             ],
@@ -1250,7 +1287,7 @@ class _ExplorationDetailSheetState
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                 ),
@@ -1262,16 +1299,16 @@ class _ExplorationDetailSheetState
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.pageBackground,
+                    color: context.pageBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.slateBorder),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.info_outline_rounded,
                         size: 16,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -1280,7 +1317,7 @@ class _ExplorationDetailSheetState
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -1369,7 +1406,7 @@ class _ExplorationDetailSheetState
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1400,7 +1437,7 @@ class _ExplorationDetailSheetState
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1412,8 +1449,12 @@ class _ExplorationDetailSheetState
                         children: [
                           ViajaChip(
                             label: distanceText,
-                            backgroundColor: AppColors.brandBluePastel,
-                            textColor: AppColors.brandBlueDark,
+                            backgroundColor: context.isDarkMode
+                                ? context.brandColor.withValues(alpha: 0.16)
+                                : AppColors.brandBluePastel,
+                            textColor: context.isDarkMode
+                                ? context.brandColor
+                                : AppColors.brandBlueDark,
                             fontSize: 10,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -1439,8 +1480,8 @@ class _ExplorationDetailSheetState
                     ? Icons.directions_car_rounded
                     : Icons.directions_walk_rounded,
                 label: _travelLabel(destination),
-                backgroundColor: AppColors.pageBackground,
-                textColor: AppColors.slateTextMuted,
+                backgroundColor: context.pageBg,
+                textColor: context.textMuted,
                 fontSize: 10,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
@@ -1468,19 +1509,21 @@ class _ExplorationDetailSheetState
                   child: Container(
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.brandBlue.withValues(alpha: 0.25),
+                        color: context.brandColor.withValues(alpha: 0.25),
                       ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.near_me_rounded,
                           size: 15,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -1488,7 +1531,7 @@ class _ExplorationDetailSheetState
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ],
@@ -1514,16 +1557,16 @@ class _ExplorationDetailSheetState
                       child: Container(
                         height: 42,
                         decoration: BoxDecoration(
-                          color: AppColors.slateBorder,
+                          color: context.borderColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.lock_rounded,
                               size: 15,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                             const SizedBox(width: 6),
                             Flexible(
@@ -1538,7 +1581,7 @@ class _ExplorationDetailSheetState
                                 style: GoogleFonts.poppins(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.slateTextMuted,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),
@@ -1565,7 +1608,7 @@ class _ExplorationDetailSheetState
                 style: GoogleFonts.poppins(
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
               ),
             ),
@@ -1598,7 +1641,7 @@ class _ExplorationDetailSheetState
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1629,7 +1672,7 @@ class _ExplorationDetailSheetState
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1645,9 +1688,9 @@ class _ExplorationDetailSheetState
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1659,7 +1702,7 @@ class _ExplorationDetailSheetState
                             color:
                                 destination.hasKnownHours && destination.isOpen
                                 ? AppColors.successGreen
-                                : AppColors.slateTextMuted,
+                                : context.textMuted,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -1669,7 +1712,7 @@ class _ExplorationDetailSheetState
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1680,8 +1723,12 @@ class _ExplorationDetailSheetState
                   ViajaChip(
                     key: const ValueKey('detail-sheet-checkins'),
                     label: destination.checkInCountLabel,
-                    backgroundColor: AppColors.statMintPastel,
-                    textColor: AppColors.statMintText,
+                    backgroundColor: context.isDarkMode
+                        ? AppColors.statMintText.withValues(alpha: 0.16)
+                        : AppColors.statMintPastel,
+                    textColor: context.isDarkMode
+                        ? const Color(0xFF34D399)
+                        : AppColors.statMintText,
                     fontSize: 10,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -1748,17 +1795,17 @@ class _ExplorationDetailSheetState
                             style: GoogleFonts.poppins(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
                         if (destination.isVerified) ...[
                           const SizedBox(width: 6),
-                          const Icon(
+                          Icon(
                             Icons.verified_rounded,
-                            key: ValueKey('detail-sheet-g5-verified-badge'),
+                            key: const ValueKey('detail-sheet-g5-verified-badge'),
                             size: 20,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ],
                       ],
@@ -1769,7 +1816,7 @@ class _ExplorationDetailSheetState
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1782,8 +1829,12 @@ class _ExplorationDetailSheetState
                         ViajaChip(
                           key: const ValueKey('detail-sheet-g5-checkins'),
                           label: destination.checkInCountLabel,
-                          backgroundColor: AppColors.statMintPastel,
-                          textColor: AppColors.statMintText,
+                          backgroundColor: context.isDarkMode
+                              ? AppColors.statMintText.withValues(alpha: 0.16)
+                              : AppColors.statMintPastel,
+                          textColor: context.isDarkMode
+                              ? const Color(0xFF34D399)
+                              : AppColors.statMintText,
                           fontSize: 10.5,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -1805,7 +1856,7 @@ class _ExplorationDetailSheetState
                     style: GoogleFonts.poppins(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                       height: 1.1,
                     ),
                   ),
@@ -1814,7 +1865,7 @@ class _ExplorationDetailSheetState
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                       letterSpacing: 0.8,
                     ),
                   ),
@@ -1883,8 +1934,8 @@ class _ExplorationDetailSheetState
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.slateTextDark,
-                side: const BorderSide(color: AppColors.slateBorder),
+                foregroundColor: context.textPrimary,
+                side: BorderSide(color: context.borderColor),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -1920,8 +1971,12 @@ class _ExplorationDetailSheetState
             children: [
               ViajaChip(
                 label: ratingText,
-                backgroundColor: AppColors.rewardAmberPastel,
-                textColor: AppColors.rewardAmberText,
+                backgroundColor: context.isDarkMode
+                    ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                    : AppColors.rewardAmberPastel,
+                textColor: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberText,
                 fontSize: 11,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               ),
@@ -2146,7 +2201,7 @@ class _ExplorationDetailSheetState
             child: Container(
               height: 200,
               width: double.infinity,
-              color: AppColors.pageBackground,
+              color: context.pageBg,
               child: destination.assetPath != null
                   ? Image(
                       image: destinationImageProvider(destination.assetPath!),
@@ -2279,7 +2334,7 @@ class _ExplorationDetailSheetState
           width: 8,
           height: 8,
           decoration: BoxDecoration(
-            color: isOpen ? AppColors.successGreen : AppColors.slateTextMuted,
+            color: isOpen ? AppColors.successGreen : context.textMuted,
             shape: BoxShape.circle,
           ),
         ),
@@ -2293,8 +2348,10 @@ class _ExplorationDetailSheetState
               fontSize: fontSize,
               fontWeight: known ? FontWeight.w700 : FontWeight.w500,
               color: isOpen
-                  ? AppColors.successGreenDark
-                  : AppColors.slateTextDark,
+                  ? (context.isDarkMode
+                        ? const Color(0xFF4ADE80)
+                        : AppColors.successGreenDark)
+                  : context.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -2307,7 +2364,7 @@ class _ExplorationDetailSheetState
               style: GoogleFonts.poppins(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -2331,9 +2388,9 @@ class _ExplorationDetailSheetState
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2356,7 +2413,7 @@ class _ExplorationDetailSheetState
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -2366,7 +2423,7 @@ class _ExplorationDetailSheetState
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
             ],
@@ -2390,7 +2447,7 @@ class _ExplorationDetailSheetState
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextMedium,
+                color: context.textSecondary,
               ),
             ),
           ),
@@ -2402,7 +2459,7 @@ class _ExplorationDetailSheetState
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: emphasize ? FontWeight.w700 : FontWeight.w600,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -2419,7 +2476,7 @@ class _ExplorationDetailSheetState
         style: GoogleFonts.poppins(
           fontSize: 11,
           fontWeight: FontWeight.w500,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
     );
@@ -2455,8 +2512,12 @@ class _ExplorationDetailSheetState
     return _buildInfoCard(
       key: const ValueKey('detail-hours-card'),
       icon: Icons.schedule_rounded,
-      iconBackground: AppColors.durationPastel,
-      iconColor: AppColors.durationText,
+      iconBackground: context.isDarkMode
+          ? context.brandColor.withValues(alpha: 0.16)
+          : AppColors.durationPastel,
+      iconColor: context.isDarkMode
+          ? context.brandColor
+          : AppColors.durationText,
       title: 'Jam Buka',
       trailing: 'Waktu ${timezoneAbbreviation(info.timezone)}',
       children: [
@@ -2475,8 +2536,12 @@ class _ExplorationDetailSheetState
     return _buildInfoCard(
       key: const ValueKey('detail-prices-card'),
       icon: Icons.payments_outlined,
-      iconBackground: AppColors.successGreenPastel,
-      iconColor: AppColors.successGreenDark,
+      iconBackground: context.isDarkMode
+          ? AppColors.successGreen.withValues(alpha: 0.16)
+          : AppColors.successGreenPastel,
+      iconColor: context.isDarkMode
+          ? const Color(0xFF4ADE80)
+          : AppColors.successGreenDark,
       title: 'Biaya',
       trailing: _verifiedText(info),
       children: [
@@ -2503,8 +2568,10 @@ class _ExplorationDetailSheetState
     return _buildInfoCard(
       key: const ValueKey('detail-access-card'),
       icon: Icons.directions_bus_rounded,
-      iconBackground: AppColors.brandBluePastel,
-      iconColor: AppColors.brandBlue,
+      iconBackground: context.isDarkMode
+          ? context.brandColor.withValues(alpha: 0.16)
+          : AppColors.brandBluePastel,
+      iconColor: context.brandColor,
       title: 'Cara ke Sana',
       children: [
         if (access.vehicles.isNotEmpty)
@@ -2517,8 +2584,8 @@ class _ExplorationDetailSheetState
                 for (final vehicle in access.vehicles)
                   ViajaChip(
                     label: AccessInfo.vehicleLabel(vehicle),
-                    backgroundColor: AppColors.pageBackground,
-                    textColor: AppColors.slateTextDark,
+                    backgroundColor: context.pageBg,
+                    textColor: context.textPrimary,
                     fontSize: 10,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -2583,20 +2650,20 @@ class _ExplorationDetailSheetState
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         children: [
-          Icon(icon, size: 20, color: AppColors.brandBlue),
+          Icon(icon, size: 20, color: context.brandColor),
           const SizedBox(height: 6),
           Text(
             value,
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -2607,7 +2674,7 @@ class _ExplorationDetailSheetState
             style: GoogleFonts.poppins(
               fontSize: 10,
               fontWeight: FontWeight.w500,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -2630,9 +2697,9 @@ class _ExplorationDetailSheetState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         children: [
@@ -2640,7 +2707,9 @@ class _ExplorationDetailSheetState
             width: 60,
             height: 52,
             decoration: BoxDecoration(
-              color: AppColors.durationPastel,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.durationPastel,
               borderRadius: BorderRadius.circular(12),
             ),
             child: CustomPaint(painter: _MiniRoutePainter()),
@@ -2655,7 +2724,7 @@ class _ExplorationDetailSheetState
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -2668,7 +2737,7 @@ class _ExplorationDetailSheetState
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -2686,7 +2755,7 @@ class _ExplorationDetailSheetState
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: AppColors.brandBlue.withValues(alpha: 0.35),
+                        color: context.brandColor.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Row(
@@ -2697,14 +2766,14 @@ class _ExplorationDetailSheetState
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
                           size: 14,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ],
                     ),
@@ -2723,9 +2792,9 @@ class _ExplorationDetailSheetState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2735,14 +2804,18 @@ class _ExplorationDetailSheetState
               Container(
                 width: 28,
                 height: 28,
-                decoration: const BoxDecoration(
-                  color: AppColors.rewardAmberPastel,
+                decoration: BoxDecoration(
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                      : AppColors.rewardAmberPastel,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.shield_outlined,
                   size: 16,
-                  color: AppColors.rewardAmberText,
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber
+                      : AppColors.rewardAmberText,
                 ),
               ),
               const SizedBox(width: 8),
@@ -2752,7 +2825,7 @@ class _ExplorationDetailSheetState
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -2767,7 +2840,7 @@ class _ExplorationDetailSheetState
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           if (destination.info?.emergencyContact != null)
@@ -2800,7 +2873,7 @@ class _ExplorationDetailSheetState
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.slateTextMedium,
+                        color: context.textSecondary,
                       ),
                     ),
                   ),
@@ -2832,8 +2905,12 @@ class _ExplorationDetailSheetState
     return _buildInfoCard(
       key: const ValueKey('detail-best-time-card'),
       icon: Icons.wb_twilight_rounded,
-      iconBackground: AppColors.durationPastel,
-      iconColor: AppColors.durationText,
+      iconBackground: context.isDarkMode
+          ? context.brandColor.withValues(alpha: 0.16)
+          : AppColors.durationPastel,
+      iconColor: context.isDarkMode
+          ? context.brandColor
+          : AppColors.durationText,
       title: 'Rencana Kunjungan',
       children: [
         if (bestTime.isNotEmpty) _buildInfoRow('Waktu terbaik', bestTime),
@@ -2857,9 +2934,9 @@ class _ExplorationDetailSheetState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2869,7 +2946,7 @@ class _ExplorationDetailSheetState
             style: GoogleFonts.poppins(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -2882,7 +2959,7 @@ class _ExplorationDetailSheetState
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
               height: 1.5,
             ),
           ),
@@ -2905,7 +2982,7 @@ class _ExplorationDetailSheetState
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -2914,7 +2991,7 @@ class _ExplorationDetailSheetState
                       ? Icons.keyboard_arrow_up_rounded
                       : Icons.keyboard_arrow_down_rounded,
                   size: 16,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ],
             ),
@@ -2929,8 +3006,8 @@ class _ExplorationDetailSheetState
                 for (final tag in destination.hashtags)
                   ViajaChip(
                     label: tag,
-                    backgroundColor: AppColors.pageBackground,
-                    textColor: AppColors.slateTextMuted,
+                    backgroundColor: context.pageBg,
+                    textColor: context.textMuted,
                     fontSize: 10,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -2949,15 +3026,17 @@ class _ExplorationDetailSheetState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.durationPastel,
+        color: context.isDarkMode
+            ? context.brandColor.withValues(alpha: 0.14)
+            : AppColors.durationPastel,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.info_outline_rounded,
             size: 18,
-            color: AppColors.brandBlue,
+            color: context.brandColor,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -2966,7 +3045,9 @@ class _ExplorationDetailSheetState
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AppColors.brandBlueDark,
+                color: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.brandBlueDark,
               ),
             ),
           ),
@@ -3011,7 +3092,7 @@ class _ExplorationDetailSheetState
         12 + MediaQuery.viewPaddingOf(context).bottom,
       ),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -3151,7 +3232,7 @@ class _ExplorationDetailSheetState
                       decoration: BoxDecoration(
                         color: isMissionUnlocked
                             ? AppColors.brandBlue
-                            : AppColors.slateBorder,
+                            : context.borderColor,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -3166,7 +3247,7 @@ class _ExplorationDetailSheetState
                             size: 16,
                             color: isMissionUnlocked
                                 ? AppColors.cardWhite
-                                : AppColors.slateTextMuted,
+                                : context.textMuted,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
@@ -3181,7 +3262,7 @@ class _ExplorationDetailSheetState
                                 fontWeight: FontWeight.w700,
                                 color: isMissionUnlocked
                                     ? AppColors.cardWhite
-                                    : AppColors.slateTextMuted,
+                                    : context.textMuted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -3209,7 +3290,7 @@ class _ExplorationDetailSheetState
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -3220,12 +3301,12 @@ class _ExplorationDetailSheetState
 
   Widget _buildHeroPlaceholder() {
     return Container(
-      color: AppColors.pageBackground,
-      child: const Center(
+      color: context.pageBg,
+      child: Center(
         child: Icon(
           Icons.image_outlined,
           size: 40,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
     );

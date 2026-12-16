@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class JourneyCard extends StatelessWidget {
   final Widget child;
@@ -21,16 +22,18 @@ class JourneyCard extends StatelessWidget {
       padding: padding,
       clipBehavior: clipBehavior,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.slateBorder),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.borderColor),
+        boxShadow: context.isDarkMode
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.streakPrimaryBlue.withValues(alpha: 0.05),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: child,
     );
@@ -68,7 +71,7 @@ class JourneyCardHeader extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ),
@@ -77,7 +80,9 @@ class JourneyCardHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.coastalSkyLight,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.coastalSkyLight,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -86,7 +91,9 @@ class JourneyCardHeader extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.coastalNavy,
+                color: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.coastalNavy,
               ),
             ),
           ),

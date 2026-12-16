@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 
@@ -34,7 +35,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
 
     return ClippedSheetSurface(
       key: const ValueKey('exploration-waypoint-list-sheet'),
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       child: SafeArea(
         top: false,
@@ -49,7 +50,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorderLight,
+                    color: context.borderLight,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -63,7 +64,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                   Text(
@@ -73,7 +74,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
@@ -83,22 +84,30 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                 children: [
                   _buildSummaryPill(
                     label: '$completedCount Selesai',
-                    bgColor: AppColors.successGreenPastel,
-                    textColor: AppColors.successGreenText,
+                    bgColor: context.isDarkMode
+                        ? AppColors.successGreen.withValues(alpha: 0.16)
+                        : AppColors.successGreenPastel,
+                    textColor: context.isDarkMode
+                        ? const Color(0xFF4ADE80)
+                        : AppColors.successGreenText,
                     icon: Icons.check_circle_rounded,
                   ),
                   const SizedBox(width: 8),
                   _buildSummaryPill(
                     label: '1 Aktif',
-                    bgColor: AppColors.missionPurplePastel,
-                    textColor: AppColors.missionPurpleText,
+                    bgColor: context.isDarkMode
+                        ? AppColors.mapPinMission.withValues(alpha: 0.18)
+                        : AppColors.missionPurplePastel,
+                    textColor: context.isDarkMode
+                        ? const Color(0xFFC084FC)
+                        : AppColors.missionPurpleText,
                     icon: Icons.flag_rounded,
                   ),
                   const SizedBox(width: 8),
                   _buildSummaryPill(
                     label: '$lockedCount Terkunci',
-                    bgColor: AppColors.slateDivider,
-                    textColor: AppColors.slateTextMuted,
+                    bgColor: context.subtleBg,
+                    textColor: context.textMuted,
                     icon: Icons.lock_outline_rounded,
                   ),
                 ],
@@ -119,6 +128,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                       ) ...[
                         if (index > 0) const SizedBox(height: 10),
                         _buildWaypointCard(
+                          context,
                           wp: waypoints[index],
                           isCompleted: completedWaypointIds.contains(
                             waypoints[index].id,
@@ -200,7 +210,8 @@ class ExplorationWaypointListSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildWaypointCard({
+  Widget _buildWaypointCard(
+    BuildContext context, {
     required ExplorationWaypointTask wp,
     required bool isCompleted,
     required bool isActive,
@@ -209,12 +220,14 @@ class ExplorationWaypointListSheet extends StatelessWidget {
         ? AppColors.mapPinMission
         : isCompleted
         ? AppColors.successGreen.withValues(alpha: 0.5)
-        : AppColors.slateBorder;
+        : context.borderColor;
     final bgColor = isActive
-        ? AppColors.missionPurplePastel.withValues(alpha: 0.25)
+        ? (context.isDarkMode
+            ? AppColors.mapPinMission.withValues(alpha: 0.14)
+            : AppColors.missionPurplePastel.withValues(alpha: 0.25))
         : isCompleted
-        ? AppColors.cardWhite
-        : AppColors.pageBackground;
+        ? context.cardBg
+        : context.pageBg;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -234,7 +247,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                   ? AppColors.successGreen
                   : isActive
                   ? AppColors.mapPinMission
-                  : AppColors.slateBorderLight,
+                  : context.borderLight,
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -251,7 +264,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: isActive
                             ? AppColors.cardWhite
-                            : AppColors.slateTextMuted,
+                            : context.textMuted,
                       ),
                     ),
             ),
@@ -269,7 +282,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -280,7 +293,9 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.missionPurplePastel,
+                          color: context.isDarkMode
+                              ? AppColors.mapPinMission.withValues(alpha: 0.22)
+                              : AppColors.missionPurplePastel,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -288,7 +303,9 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.missionPurpleText,
+                            color: context.isDarkMode
+                                ? const Color(0xFFC084FC)
+                                : AppColors.missionPurpleText,
                           ),
                         ),
                       ),
@@ -300,7 +317,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -314,7 +331,9 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.rewardAmberPastel,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -322,7 +341,9 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberText,
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText,
                         ),
                       ),
                     ),
@@ -333,7 +354,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

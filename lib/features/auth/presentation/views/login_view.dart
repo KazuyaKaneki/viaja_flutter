@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
@@ -133,7 +134,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                         ? Icons.visibility_rounded
                         : Icons.visibility_off_rounded,
                     size: 18,
-                    color: AppColors.streakBodyText,
+                    color: context.textSecondary,
                   ),
                 ),
               ),
@@ -149,7 +150,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.streakBodyText,
+                        color: context.textSecondary,
                       ),
                     ),
                   ),
@@ -176,7 +177,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.coastalSkyDeep,
+                            color: context.brandColor,
                           ),
                         ),
                       ),
@@ -231,7 +232,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                       'Belum punya paspor Viaja?',
                       style: GoogleFonts.poppins(
                         fontSize: 13,
-                        color: AppColors.streakBodyText,
+                        color: context.textSecondary,
                       ),
                     ),
                     Material(
@@ -249,7 +250,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.coastalSkyDeep,
+                              color: context.brandColor,
                             ),
                           ),
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -124,7 +125,7 @@ class _ProfileFeedActivityViewState
     final filteredPosts = _filterPosts(activeBaseList);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -148,7 +149,7 @@ class _ProfileFeedActivityViewState
       body: Column(
         children: [
           Container(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             child: ResponsiveCenter(
               maxWidth: 840,
               child: Row(
@@ -189,7 +190,7 @@ class _ProfileFeedActivityViewState
                       _getPageSubtitle(),
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                     ),
                   ),
@@ -203,9 +204,9 @@ class _ProfileFeedActivityViewState
                     child: Container(
               height: 44,
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.slateDivider),
+                border: Border.all(color: context.dividerColor),
               ),
               child: TextField(
                 controller: _searchController,
@@ -216,25 +217,26 @@ class _ProfileFeedActivityViewState
                 },
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
                 decoration: InputDecoration(
+                  filled: false,
                   hintText: 'Cari cerita, tempat, atau #hashtag...',
                   hintStyle: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                     size: 20,
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
                             size: 18,
-                            color: AppColors.slateTextMuted,
+                            color: context.textSecondary,
                           ),
                           onPressed: () {
                             _searchController.clear();
@@ -243,6 +245,8 @@ class _ProfileFeedActivityViewState
                         )
                       : null,
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 12,
@@ -266,7 +270,7 @@ class _ProfileFeedActivityViewState
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextMuted,
+                    color: context.textSecondary,
                   ),
                 ),
                 if (_searchQuery.isNotEmpty)
@@ -285,7 +289,7 @@ class _ProfileFeedActivityViewState
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ),
@@ -368,7 +372,7 @@ class _ProfileFeedActivityViewState
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: isSelected ? AppColors.brandBlue : AppColors.transparent,
+                color: isSelected ? context.brandColor : AppColors.transparent,
                 width: 2.5,
               ),
             ),
@@ -387,8 +391,8 @@ class _ProfileFeedActivityViewState
                           ? FontWeight.w700
                           : FontWeight.w500,
                       color: isSelected
-                          ? AppColors.brandBlue
-                          : AppColors.slateTextMuted,
+                          ? context.brandColor
+                          : context.textSecondary,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -399,8 +403,10 @@ class _ProfileFeedActivityViewState
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.brandBluePastel
-                          : AppColors.pageBackground,
+                          ? (context.isDarkMode
+                                ? context.brandColor.withValues(alpha: 0.16)
+                                : AppColors.brandBluePastel)
+                          : context.subtleBg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -409,8 +415,10 @@ class _ProfileFeedActivityViewState
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: isSelected
-                            ? AppColors.brandBlueDark
-                            : AppColors.slateTextMuted,
+                            ? (context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.brandBlueDark)
+                            : context.textSecondary,
                       ),
                     ),
                   ),
@@ -437,9 +445,9 @@ class _ProfileFeedActivityViewState
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Material(
         color: AppColors.transparent,
@@ -469,7 +477,7 @@ class _ProfileFeedActivityViewState
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.navyDarkText,
+                                color: context.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -479,7 +487,7 @@ class _ProfileFeedActivityViewState
                                 post.handle,
                                 style: GoogleFonts.poppins(
                                   fontSize: 10,
-                                  color: AppColors.slateTextMuted,
+                                  color: context.textSecondary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -491,7 +499,7 @@ class _ProfileFeedActivityViewState
                         post.timeAgo,
                         style: GoogleFonts.poppins(
                           fontSize: 10,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -513,10 +521,10 @@ class _ProfileFeedActivityViewState
                           if (post.location.isNotEmpty) ...[
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.location_on_rounded,
                                   size: 13,
-                                  color: AppColors.brandBlue,
+                                  color: context.brandColor,
                                 ),
                                 const SizedBox(width: 3),
                                 Flexible(
@@ -525,7 +533,9 @@ class _ProfileFeedActivityViewState
                                     style: GoogleFonts.poppins(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.brandBlueDark,
+                                      color: context.isDarkMode
+                                          ? context.brandColor
+                                          : AppColors.brandBlueDark,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -540,7 +550,7 @@ class _ProfileFeedActivityViewState
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
+                              color: context.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -550,7 +560,7 @@ class _ProfileFeedActivityViewState
                             post.caption,
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextMuted,
+                              color: context.textSecondary,
                               height: 1.3,
                             ),
                             maxLines: 2,
@@ -562,7 +572,7 @@ class _ProfileFeedActivityViewState
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Divider(height: 1, color: AppColors.slateDivider),
+                Divider(height: 1, color: context.dividerColor),
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -586,7 +596,7 @@ class _ProfileFeedActivityViewState
                                   size: 16,
                                   color: isLiked
                                       ? AppColors.socialPink
-                                      : AppColors.slateTextMuted,
+                                      : context.textSecondary,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -596,7 +606,7 @@ class _ProfileFeedActivityViewState
                                     fontWeight: FontWeight.w600,
                                     color: isLiked
                                         ? AppColors.socialPink
-                                        : AppColors.slateTextMuted,
+                                        : context.textSecondary,
                                   ),
                                 ),
                               ],
@@ -614,10 +624,10 @@ class _ProfileFeedActivityViewState
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   size: 15,
-                                  color: AppColors.slateTextMuted,
+                                  color: context.textSecondary,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -625,7 +635,7 @@ class _ProfileFeedActivityViewState
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.slateTextMuted,
+                                    color: context.textSecondary,
                                   ),
                                 ),
                               ],
@@ -643,8 +653,8 @@ class _ProfileFeedActivityViewState
                                 : Icons.bookmark_border_rounded,
                             size: 18,
                             color: isSaved
-                                ? AppColors.brandBlue
-                                : AppColors.slateTextMuted,
+                                ? context.brandColor
+                                : context.textSecondary,
                           ),
                           onPressed: onSave,
                           padding: EdgeInsets.zero,
@@ -652,10 +662,10 @@ class _ProfileFeedActivityViewState
                         ),
                         const SizedBox(width: 14),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.share_outlined,
                             size: 17,
-                            color: AppColors.slateTextMuted,
+                            color: context.textSecondary,
                           ),
                           onPressed: onShare,
                           padding: EdgeInsets.zero,
@@ -685,8 +695,8 @@ class _ProfileFeedActivityViewState
       subtitle =
           'Tidak ada postingan yang sesuai dengan "$_searchQuery". Coba kata kunci lain.';
       icon = Icons.search_off_rounded;
-      iconColor = AppColors.slateTextMuted;
-      iconBg = AppColors.pageBackground;
+      iconColor = context.textSecondary;
+      iconBg = context.subtleBg;
     } else {
       switch (_currentType) {
         case ProfileFeedActivityType.liked:
@@ -700,16 +710,20 @@ class _ProfileFeedActivityViewState
           title = 'Belum Ada Postingan Disimpan';
           subtitle = 'Simpan cerita petualangan dan rute favorit untuk dibaca kembali kapan saja.';
           icon = Icons.bookmark_border_rounded;
-          iconColor = AppColors.brandBlue;
-          iconBg = AppColors.brandBluePastel;
+          iconColor = context.brandColor;
+          iconBg = context.isDarkMode
+              ? context.brandColor.withValues(alpha: 0.16)
+              : AppColors.brandBluePastel;
           break;
         case ProfileFeedActivityType.myPosts:
           title = 'Belum Ada Postingan';
           subtitle =
               'Bagikan pengalaman petualanganmu ke komunitas penjelajah Viaja!';
           icon = Icons.add_photo_alternate_outlined;
-          iconColor = AppColors.brandBlue;
-          iconBg = AppColors.brandBluePastel;
+          iconColor = context.brandColor;
+          iconBg = context.isDarkMode
+              ? context.brandColor.withValues(alpha: 0.16)
+              : AppColors.brandBluePastel;
           break;
       }
     }
@@ -733,7 +747,7 @@ class _ProfileFeedActivityViewState
               style: GoogleFonts.poppins(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -742,7 +756,7 @@ class _ProfileFeedActivityViewState
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
                 height: 1.4,
               ),
             ),
@@ -754,8 +768,8 @@ class _ProfileFeedActivityViewState
                   setState(() => _searchQuery = '');
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.brandBlue,
-                  side: const BorderSide(color: AppColors.brandBlue),
+                  foregroundColor: context.brandColor,
+                  side: BorderSide(color: context.brandColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -780,7 +794,7 @@ class _ProfileFeedActivityViewState
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -804,7 +818,7 @@ class _ProfileFeedActivityViewState
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.slateDivider,
+                        color: sheetContext.dividerColor,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -838,17 +852,20 @@ class _ProfileFeedActivityViewState
   }
 
   Widget _buildAvatarImage(String path, {required double size}) {
+    final fallbackAvatar = Container(
+      width: size,
+      height: size,
+      color: context.isDarkMode
+          ? context.brandColor.withValues(alpha: 0.16)
+          : AppColors.brandBluePastel,
+      child: Icon(
+        Icons.person_rounded,
+        color: context.brandColor,
+        size: size * 0.7,
+      ),
+    );
     if (path.isEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        color: AppColors.brandBluePastel,
-        child: Icon(
-          Icons.person_rounded,
-          color: AppColors.brandBlue,
-          size: size * 0.7,
-        ),
-      );
+      return fallbackAvatar;
     }
     if (path.startsWith('assets/')) {
       return Image.asset(
@@ -856,16 +873,7 @@ class _ProfileFeedActivityViewState
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          width: size,
-          height: size,
-          color: AppColors.brandBluePastel,
-          child: Icon(
-            Icons.person_rounded,
-            color: AppColors.brandBlue,
-            size: size * 0.7,
-          ),
-        ),
+        errorBuilder: (_, _, _) => fallbackAvatar,
       );
     }
     return AppImagePath.image(
@@ -873,31 +881,23 @@ class _ProfileFeedActivityViewState
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        width: size,
-        height: size,
-        color: AppColors.brandBluePastel,
-        child: Icon(
-          Icons.person_rounded,
-          color: AppColors.brandBlue,
-          size: size * 0.7,
-        ),
-      ),
+      errorBuilder: (_, _, _) => fallbackAvatar,
     );
   }
 
   Widget _buildThumbnailImage(String path, {required double size}) {
+    final fallbackThumb = Container(
+      width: size,
+      height: size,
+      color: context.dividerColor,
+      child: Icon(
+        Icons.landscape_rounded,
+        color: context.textMuted,
+        size: 24,
+      ),
+    );
     if (path.isEmpty) {
-      return Container(
-        width: size,
-        height: size,
-        color: AppColors.slateDivider,
-        child: const Icon(
-          Icons.landscape_rounded,
-          color: AppColors.slateTextLight,
-          size: 24,
-        ),
-      );
+      return fallbackThumb;
     }
     if (path.startsWith('assets/')) {
       return Image.asset(
@@ -905,16 +905,7 @@ class _ProfileFeedActivityViewState
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          width: size,
-          height: size,
-          color: AppColors.slateDivider,
-          child: const Icon(
-            Icons.landscape_rounded,
-            color: AppColors.slateTextLight,
-            size: 24,
-          ),
-        ),
+        errorBuilder: (_, _, _) => fallbackThumb,
       );
     }
     return AppImagePath.image(
@@ -922,16 +913,7 @@ class _ProfileFeedActivityViewState
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        width: size,
-        height: size,
-        color: AppColors.slateDivider,
-        child: const Icon(
-          Icons.landscape_rounded,
-          color: AppColors.slateTextLight,
-          size: 24,
-        ),
-      ),
+      errorBuilder: (_, _, _) => fallbackThumb,
     );
   }
 }

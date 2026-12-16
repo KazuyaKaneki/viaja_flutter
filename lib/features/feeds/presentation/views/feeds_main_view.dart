@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
@@ -40,13 +43,17 @@ class FeedsMainView extends ConsumerWidget {
         .length;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.cardWhite,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
+      value: context.isDarkMode
+          ? SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: context.cardBg,
+            )
+          : const SystemUiOverlayStyle(
+              statusBarColor: AppColors.cardWhite,
+              statusBarIconBrightness: Brightness.dark,
+              statusBarBrightness: Brightness.light,
+            ),
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         body: RefreshIndicator(
           onRefresh: () => viewModel.refreshFromServer(),
           child: InfiniteScrollListener(
@@ -67,7 +74,7 @@ class FeedsMainView extends ConsumerWidget {
                   snap: true,
                   pinned: false,
                   automaticallyImplyLeading: false,
-                  backgroundColor: AppColors.cardWhite,
+                  backgroundColor: context.cardBg,
                   surfaceTintColor: Colors.transparent,
                   elevation: 0,
                   scrolledUnderElevation: 0,
@@ -109,7 +116,7 @@ class FeedsMainView extends ConsumerWidget {
                             child: _FeedModeSelector(),
                           ),
                         ),
-                        Container(height: 1, color: AppColors.slateDivider),
+                        Container(height: 1, color: context.dividerColor),
                       ],
                     ),
                   ),
@@ -147,7 +154,7 @@ class FeedsMainView extends ConsumerWidget {
                               constraints: ResponsiveLayout.sheetConstraints(
                                 context,
                               ),
-                              backgroundColor: AppColors.cardWhite,
+                              backgroundColor: context.cardBg,
                               shape: const RoundedRectangleBorder(
                                 borderRadius: BorderRadius.vertical(
                                   top: Radius.circular(20),
@@ -166,7 +173,7 @@ class FeedsMainView extends ConsumerWidget {
                                         width: 36,
                                         height: 4,
                                         decoration: BoxDecoration(
-                                          color: AppColors.slateDivider,
+                                          color: context.dividerColor,
                                           borderRadius: BorderRadius.circular(
                                             2,
                                           ),
@@ -177,13 +184,17 @@ class FeedsMainView extends ConsumerWidget {
                                         leading: Container(
                                           width: 40,
                                           height: 40,
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.brandBluePastel,
+                                          decoration: BoxDecoration(
+                                            color: context.isDarkMode
+                                                ? context.brandColor.withValues(
+                                                    alpha: 0.16,
+                                                  )
+                                                : AppColors.brandBluePastel,
                                             shape: BoxShape.circle,
                                           ),
-                                          child: const Icon(
+                                          child: Icon(
                                             Icons.visibility_rounded,
-                                            color: AppColors.brandBlue,
+                                            color: context.brandColor,
                                             size: 22,
                                           ),
                                         ),
@@ -192,14 +203,14 @@ class FeedsMainView extends ConsumerWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.navyDarkText,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         subtitle: Text(
                                           'Putar cerita aktif milikmu',
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
-                                            color: AppColors.slateTextMuted,
+                                            color: context.textMuted,
                                           ),
                                         ),
                                         onTap: () {
@@ -223,8 +234,11 @@ class FeedsMainView extends ConsumerWidget {
                                         leading: Container(
                                           width: 40,
                                           height: 40,
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.successGreenPastel,
+                                          decoration: BoxDecoration(
+                                            color: context.isDarkMode
+                                                ? AppColors.successGreen
+                                                      .withValues(alpha: 0.16)
+                                                : AppColors.successGreenPastel,
                                             shape: BoxShape.circle,
                                           ),
                                           child: const Icon(
@@ -238,14 +252,14 @@ class FeedsMainView extends ConsumerWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.navyDarkText,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         subtitle: Text(
                                           'Buka kamera dan bagikan momen baru',
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
-                                            color: AppColors.slateTextMuted,
+                                            color: context.textMuted,
                                           ),
                                         ),
                                         onTap: () {
@@ -436,9 +450,9 @@ class _FeedsHeaderTopRow extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: const ClipOval(
               child: AppLogo(variant: AppLogoVariant.noBackground, size: 30),
@@ -455,7 +469,7 @@ class _FeedsHeaderTopRow extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                   children: [
                     TextSpan(
@@ -463,7 +477,7 @@ class _FeedsHeaderTopRow extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextMedium,
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -519,9 +533,9 @@ class _HeaderAction extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Material(
-            color: AppColors.pageBackground,
-            shape: const CircleBorder(
-              side: BorderSide(color: AppColors.slateBorder),
+            color: context.subtleBg,
+            shape: CircleBorder(
+              side: BorderSide(color: context.borderColor),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -531,7 +545,7 @@ class _HeaderAction extends StatelessWidget {
                 child: SizedBox(
                   width: 38,
                   height: 38,
-                  child: Icon(icon, color: AppColors.slateTextDark, size: 19),
+                  child: Icon(icon, color: context.textPrimary, size: 19),
                 ),
               ),
             ),
@@ -546,7 +560,7 @@ class _HeaderAction extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.streakOrange,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.cardWhite, width: 1.5),
+                  border: Border.all(color: context.cardBg, width: 1.5),
                 ),
               ),
             ),
@@ -570,7 +584,7 @@ class _FeedModeSelector extends ConsumerWidget {
       height: 42,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.pageBackground,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -616,9 +630,9 @@ class _FeedModeChip extends StatelessWidget {
         child: Container(
           height: double.infinity,
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.cardWhite : AppColors.transparent,
+            color: isSelected ? context.cardBg : AppColors.transparent,
             borderRadius: BorderRadius.circular(9),
-            boxShadow: isSelected
+            boxShadow: isSelected && !context.isDarkMode
                 ? [
                     BoxShadow(
                       color: AppColors.slateTextDark.withValues(alpha: 0.08),
@@ -637,9 +651,7 @@ class _FeedModeChip extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected
-                  ? AppColors.brandBlue
-                  : AppColors.slateTextMuted,
+              color: isSelected ? context.brandColor : context.textMuted,
             ),
           ),
         ),
@@ -717,9 +729,9 @@ class _FeedStories extends StatelessWidget {
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: Row(
               children: [
@@ -734,7 +746,7 @@ class _FeedStories extends StatelessWidget {
                     'Story: Gagal memuat. Coba lagi',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -750,7 +762,7 @@ class _FeedStories extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ),
@@ -774,9 +786,9 @@ class _PostsErrorState extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -801,7 +813,7 @@ class _PostsErrorState extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 18),
@@ -846,9 +858,9 @@ class _InlineErrorBanner extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(24, 14, 24, 0),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         children: [
@@ -863,7 +875,7 @@ class _InlineErrorBanner extends StatelessWidget {
               'Gagal memuat. Coba lagi',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.navyDarkText,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -874,7 +886,7 @@ class _InlineErrorBanner extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
             ),
           ),
@@ -894,9 +906,9 @@ class _EmptyPostsState extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -904,13 +916,15 @@ class _EmptyPostsState extends StatelessWidget {
             Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.brandBluePastel,
+              decoration: BoxDecoration(
+                color: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.explore_outlined,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
                 size: 28,
               ),
             ),
@@ -920,7 +934,7 @@ class _EmptyPostsState extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -929,7 +943,7 @@ class _EmptyPostsState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -951,33 +965,30 @@ class _FollowingEmptyState extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.brandBluePastel,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
+            const ViajaLottie(
+              asset: ViajaLottieAssets.emptySearch,
+              width: 112,
+              height: 112,
+              fallback: Icon(
                 Icons.groups_outlined,
                 color: AppColors.brandBlue,
-                size: 28,
+                size: 48,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             Text(
               'Belum Ada Postingan',
               style: GoogleFonts.poppins(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -986,7 +997,7 @@ class _FollowingEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 18),

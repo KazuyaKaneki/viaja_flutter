@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class StreakBottomBar extends StatelessWidget {
   final VoidCallback onCompleteMission;
@@ -15,10 +16,11 @@ class StreakBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(top: BorderSide(color: AppColors.slateBorder)),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        border: Border(top: BorderSide(color: context.borderColor)),
       ),
       child: SafeArea(
         top: false,
@@ -42,9 +44,11 @@ class StreakBottomBar extends StatelessWidget {
                           ),
                           onPressed: onFindDestination,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.coastalSkyDeep,
-                            side: const BorderSide(
-                              color: AppColors.coastalSkyBorder,
+                            foregroundColor: context.brandColor,
+                            side: BorderSide(
+                              color: isDark
+                                  ? context.borderColor
+                                  : AppColors.coastalSkyBorder,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -83,7 +87,9 @@ class StreakBottomBar extends StatelessWidget {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.coastalSkyDeep,
+                            backgroundColor: isDark
+                                ? AppColors.brandBlue
+                                : AppColors.coastalSkyDeep,
                             foregroundColor: AppColors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -115,7 +121,9 @@ class StreakBottomBar extends StatelessWidget {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.coastalSkyDeep,
+                          backgroundColor: isDark
+                              ? AppColors.brandBlue
+                              : AppColors.coastalSkyDeep,
                           foregroundColor: AppColors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -138,7 +146,7 @@ class StreakBottomBar extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.coastalSkyDeep,
+                              color: context.brandColor,
                             ),
                           ),
                         ),

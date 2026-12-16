@@ -5,6 +5,7 @@ import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -51,10 +52,14 @@ class _ExplorationFilterModalState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.brandBluePastel : AppColors.cardWhite,
+          color: isSelected
+              ? (context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel)
+              : context.cardBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
+            color: isSelected ? context.brandColor : context.borderColor,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -76,16 +81,20 @@ class _ExplorationFilterModalState
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected
-                    ? AppColors.brandBlueDark
-                    : AppColors.slateTextDark,
+                    ? (context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark)
+                    : context.textPrimary,
               ),
             ),
             if (isSelected) ...[
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.check_rounded,
                 size: 14,
-                color: AppColors.brandBlueDark,
+                color: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.brandBlueDark,
               ),
             ],
           ],
@@ -112,10 +121,10 @@ class _ExplorationFilterModalState
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.brandBlue : AppColors.cardWhite,
+            color: isSelected ? AppColors.brandBlue : context.cardBg,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
+              color: isSelected ? AppColors.brandBlue : context.borderColor,
             ),
           ),
           child: Center(
@@ -124,9 +133,7 @@ class _ExplorationFilterModalState
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected
-                    ? AppColors.cardWhite
-                    : AppColors.slateTextDark,
+                color: isSelected ? AppColors.cardWhite : context.textPrimary,
               ),
             ),
           ),
@@ -190,7 +197,7 @@ class _ExplorationFilterModalState
 
     return ClippedSheetSurface(
       constraints: BoxConstraints(maxHeight: maxModalHeight),
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       boxShadow: const [
         BoxShadow(
@@ -208,7 +215,7 @@ class _ExplorationFilterModalState
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.slateBorder,
+                color: context.borderColor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -229,7 +236,7 @@ class _ExplorationFilterModalState
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -238,8 +245,12 @@ class _ExplorationFilterModalState
                         const SizedBox(width: 8),
                         ViajaChip(
                           label: '${_draftFilters.activeFilterCount} Aktif',
-                          backgroundColor: AppColors.brandBluePastel,
-                          textColor: AppColors.brandBlueDark,
+                          backgroundColor: context.isDarkMode
+                              ? context.brandColor.withValues(alpha: 0.16)
+                              : AppColors.brandBluePastel,
+                          textColor: context.isDarkMode
+                              ? context.brandColor
+                              : AppColors.brandBlueDark,
                           fontSize: 11,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -254,7 +265,7 @@ class _ExplorationFilterModalState
             ),
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1, color: AppColors.slateDivider),
+          Divider(height: 1, color: context.dividerColor),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -269,7 +280,7 @@ class _ExplorationFilterModalState
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                       Text(
@@ -277,7 +288,7 @@ class _ExplorationFilterModalState
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -328,10 +339,10 @@ class _ExplorationFilterModalState
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.gps_fixed_rounded,
                             size: 16,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -339,7 +350,7 @@ class _ExplorationFilterModalState
                             style: GoogleFonts.poppins(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],
@@ -364,10 +375,10 @@ class _ExplorationFilterModalState
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.pageBackground,
+                                  color: context.pageBg,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: AppColors.slateBorder,
+                                    color: context.borderColor,
                                   ),
                                 ),
                                 child: Text(
@@ -375,7 +386,7 @@ class _ExplorationFilterModalState
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.slateTextMuted,
+                                    color: context.textMuted,
                                   ),
                                 ),
                               ),
@@ -388,7 +399,9 @@ class _ExplorationFilterModalState
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.brandBluePastel,
+                              color: context.isDarkMode
+                                  ? context.brandColor.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -398,7 +411,9 @@ class _ExplorationFilterModalState
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.brandBlueDark,
+                                color: context.isDarkMode
+                                    ? context.brandColor
+                                    : AppColors.brandBlueDark,
                               ),
                             ),
                           ),
@@ -414,16 +429,16 @@ class _ExplorationFilterModalState
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                   const SizedBox(height: 6),
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: AppColors.brandBlue,
-                      inactiveTrackColor: AppColors.slateBorder,
-                      thumbColor: AppColors.brandBlue,
-                      overlayColor: AppColors.brandBlue.withValues(alpha: 0.15),
+                      activeTrackColor: context.brandColor,
+                      inactiveTrackColor: context.borderColor,
+                      thumbColor: context.brandColor,
+                      overlayColor: context.brandColor.withValues(alpha: 0.15),
                       trackHeight: 4,
                     ),
                     child: Slider(
@@ -447,16 +462,16 @@ class _ExplorationFilterModalState
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.access_time_rounded,
                           size: 20,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -468,7 +483,7 @@ class _ExplorationFilterModalState
                                 style: GoogleFonts.poppins(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.slateTextDark,
+                                  color: context.textPrimary,
                                 ),
                               ),
                               Text(
@@ -476,7 +491,7 @@ class _ExplorationFilterModalState
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.slateTextMuted,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ],
@@ -485,7 +500,7 @@ class _ExplorationFilterModalState
                         Switch(
                           key: const ValueKey('filter-open-now-switch'),
                           value: _draftFilters.onlyOpenNow,
-                          activeThumbColor: AppColors.brandBlue,
+                          activeThumbColor: context.brandColor,
                           onChanged: (val) {
                             setState(() {
                               _draftFilters = _draftFilters.copyWith(
@@ -515,7 +530,7 @@ class _ExplorationFilterModalState
                             style: GoogleFonts.poppins(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],
@@ -529,7 +544,7 @@ class _ExplorationFilterModalState
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -598,10 +613,12 @@ class _ExplorationFilterModalState
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.payments_outlined,
                         size: 18,
-                        color: AppColors.successGreenDark,
+                        color: context.isDarkMode
+                            ? const Color(0xFF4ADE80)
+                            : AppColors.successGreenDark,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -609,7 +626,7 @@ class _ExplorationFilterModalState
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -621,7 +638,7 @@ class _ExplorationFilterModalState
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -659,16 +676,24 @@ class _ExplorationFilterModalState
                       key: const ValueKey('filter-daily-mission-banner'),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.statPeachPastel,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.14)
+                            : AppColors.statPeachPastel,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.rewardAmberBorder),
+                        border: Border.all(
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber.withValues(alpha: 0.35)
+                              : AppColors.rewardAmberBorder,
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.military_tech_rounded,
                             size: 24,
-                            color: AppColors.rewardAmberDark,
+                            color: context.isDarkMode
+                                ? AppColors.rewardAmber
+                                : AppColors.rewardAmberDark,
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -687,16 +712,21 @@ class _ExplorationFilterModalState
                                         style: GoogleFonts.poppins(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.slateTextDark,
+                                          color: context.textPrimary,
                                         ),
                                       ),
                                     ),
                                     const SizedBox(width: 6),
                                     ViajaChip(
                                       label: '+${unclaimedDailyMission.xpReward} XP',
-                                      backgroundColor:
-                                          AppColors.rewardAmberPastel,
-                                      textColor: AppColors.rewardAmberText,
+                                      backgroundColor: context.isDarkMode
+                                          ? AppColors.rewardAmber.withValues(
+                                              alpha: 0.20,
+                                            )
+                                          : AppColors.rewardAmberPastel,
+                                      textColor: context.isDarkMode
+                                          ? AppColors.rewardAmber
+                                          : AppColors.rewardAmberText,
                                       fontSize: 9,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 6,
@@ -713,7 +743,7 @@ class _ExplorationFilterModalState
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
-                                    color: AppColors.slateTextMedium,
+                                    color: context.textSecondary,
                                   ),
                                 ),
                               ],
@@ -735,7 +765,7 @@ class _ExplorationFilterModalState
               20 + MediaQuery.viewPaddingOf(context).bottom,
             ),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               boxShadow: [
                 BoxShadow(
                   color: AppColors.shadowLight,
@@ -760,17 +790,17 @@ class _ExplorationFilterModalState
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: AppColors.pageBackground,
+                      color: context.pageBg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.refresh_rounded,
                           size: 16,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -778,7 +808,7 @@ class _ExplorationFilterModalState
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                       ],

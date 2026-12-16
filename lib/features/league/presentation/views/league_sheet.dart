@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/league/domain/models/league_standing.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
 import 'package:viaja_app/features/league/presentation/view_models/league_view_model.dart';
@@ -73,12 +74,14 @@ class _LeagueSheetState extends ConsumerState<LeagueSheet> {
     return Container(
       key: const ValueKey('league-sheet'),
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-        color: AppColors.leagueSheetBackground,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: context.isDarkMode
+            ? context.pageBg
+            : AppColors.leagueSheetBackground,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(LeagueSheet.topRadius),
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: AppColors.leagueSheetShadow,
             blurRadius: 32,

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
@@ -36,11 +35,10 @@ void openSearchEntry(BuildContext context) {
 }
 
 Future<bool> showExplorationFilter(BuildContext context) async {
-  final applied = await showViajaBottomSheet<bool>(
+  final applied = await showViajaAdaptivePicker<bool>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.transparent,
-    constraints: ResponsiveLayout.sheetConstraints(context),
+    maxDialogWidth: 540,
+    backgroundColor: context.cardBg,
     builder: (context) => const ExplorationFilterModal(),
   );
   return applied ?? false;

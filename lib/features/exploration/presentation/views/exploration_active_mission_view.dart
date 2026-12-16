@@ -8,6 +8,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -170,7 +171,7 @@ class _ExplorationActiveMissionViewState
     final state = ref.watch(explorationActiveMissionViewModelProvider);
     if (state.waypoints.isEmpty) {
       return Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         appBar: AppBar(
           backgroundColor: AppColors.brandBlue,
           foregroundColor: AppColors.cardWhite,
@@ -187,7 +188,7 @@ class _ExplorationActiveMissionViewState
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: 14,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -214,7 +215,7 @@ class _ExplorationActiveMissionViewState
     );
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -424,9 +425,9 @@ class _ExplorationActiveMissionViewState
         margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
           boxShadow: const [
             BoxShadow(
               color: AppColors.shadowLight,
@@ -447,8 +448,12 @@ class _ExplorationActiveMissionViewState
                   ),
                   decoration: BoxDecoration(
                     color: isChallenge
-                        ? AppColors.errorRedPastel
-                        : AppColors.brandBluePastel,
+                        ? (context.isDarkMode
+                              ? AppColors.badgeRed.withValues(alpha: 0.16)
+                              : AppColors.errorRedPastel)
+                        : (context.isDarkMode
+                              ? context.brandColor.withValues(alpha: 0.16)
+                              : AppColors.brandBluePastel),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -458,7 +463,9 @@ class _ExplorationActiveMissionViewState
                       fontWeight: FontWeight.w700,
                       color: isChallenge
                           ? AppColors.badgeRed
-                          : AppColors.brandBlueDark,
+                          : (context.isDarkMode
+                                ? context.brandColor
+                                : AppColors.brandBlueDark),
                     ),
                   ),
                 ),
@@ -478,17 +485,17 @@ class _ExplorationActiveMissionViewState
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.slateDivider,
+                          color: context.subtleBg,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.slateBorderLight),
+                          border: Border.all(color: context.borderLight),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.timer_outlined,
                               size: 12,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -496,7 +503,7 @@ class _ExplorationActiveMissionViewState
                               style: GoogleFonts.poppins(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
+                                color: context.textPrimary,
                               ),
                             ),
                           ],
@@ -512,7 +519,9 @@ class _ExplorationActiveMissionViewState
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -520,7 +529,9 @@ class _ExplorationActiveMissionViewState
                       style: GoogleFonts.poppins(
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.brandBlueDark,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark,
                       ),
                     ),
                   )
@@ -531,7 +542,9 @@ class _ExplorationActiveMissionViewState
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.rewardAmberPastel,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                          : AppColors.rewardAmberPastel,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -539,7 +552,9 @@ class _ExplorationActiveMissionViewState
                       style: GoogleFonts.poppins(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.rewardAmberText,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberText,
                       ),
                     ),
                   ),
@@ -554,7 +569,7 @@ class _ExplorationActiveMissionViewState
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 Text(
@@ -562,7 +577,7 @@ class _ExplorationActiveMissionViewState
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
               ],
@@ -573,10 +588,10 @@ class _ExplorationActiveMissionViewState
                 final isDone = index < completedCount;
                 final isCurrent = index == completedCount;
                 final segColor = isDone
-                    ? AppColors.brandBlue
+                    ? context.brandColor
                     : isCurrent
-                    ? AppColors.brandBlue.withValues(alpha: 0.45)
-                    : AppColors.slateDivider;
+                    ? context.brandColor.withValues(alpha: 0.45)
+                    : context.dividerColor;
 
                 return Expanded(
                   child: Container(
@@ -613,7 +628,7 @@ class _ExplorationActiveMissionViewState
       snapSizes: snapSizes,
       builder: (context, scrollController) {
         return ClippedSheetSurface(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           boxShadow: const [
             BoxShadow(
@@ -693,7 +708,7 @@ class _ExplorationActiveMissionViewState
         height: 4,
         margin: const EdgeInsets.only(top: 8, bottom: 8),
         decoration: BoxDecoration(
-          color: AppColors.slateDivider,
+          color: context.dividerColor,
           borderRadius: BorderRadius.circular(2),
         ),
       ),
@@ -768,8 +783,12 @@ class _ExplorationActiveMissionViewState
                       height: 32,
                       decoration: BoxDecoration(
                         color: isVerified
-                            ? AppColors.successGreenPastel
-                            : AppColors.brandBluePastel,
+                            ? (context.isDarkMode
+                                  ? AppColors.successGreen.withValues(alpha: 0.16)
+                                  : AppColors.successGreenPastel)
+                            : (context.isDarkMode
+                                  ? context.brandColor.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -780,7 +799,7 @@ class _ExplorationActiveMissionViewState
                             : Icons.turn_left_rounded,
                         color: isVerified
                             ? AppColors.successGreen
-                            : AppColors.brandBlue,
+                            : context.brandColor,
                         size: 18,
                       ),
                     ),
@@ -795,7 +814,7 @@ class _ExplorationActiveMissionViewState
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -811,11 +830,11 @@ class _ExplorationActiveMissionViewState
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: isVerified
-                                  ? AppColors.successGreenDark
-                                  : isNear
-                                  ? AppColors.successGreenDark
-                                  : AppColors.slateTextMuted,
+                              color: isVerified || isNear
+                                  ? (context.isDarkMode
+                                        ? const Color(0xFF4ADE80)
+                                        : AppColors.successGreenDark)
+                                  : context.textMuted,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -823,9 +842,9 @@ class _ExplorationActiveMissionViewState
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.keyboard_arrow_up_rounded,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                       size: 20,
                     ),
                   ],
@@ -905,7 +924,7 @@ class _ExplorationActiveMissionViewState
             style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: dialogContext.textPrimary,
             ),
           ),
           content: ConstrainedBox(
@@ -923,7 +942,7 @@ class _ExplorationActiveMissionViewState
                       : waypoint.listDescription,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: AppColors.slateTextMedium,
+                    color: dialogContext.textSecondary,
                     height: 1.45,
                   ),
                 ),
@@ -932,16 +951,16 @@ class _ExplorationActiveMissionViewState
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.pageBackground,
+                      color: dialogContext.pageBg,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: dialogContext.borderColor),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.place_outlined,
                           size: 16,
-                          color: AppColors.brandBlue,
+                          color: dialogContext.brandColor,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -950,7 +969,7 @@ class _ExplorationActiveMissionViewState
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextDark,
+                              color: dialogContext.textPrimary,
                             ),
                           ),
                         ),
@@ -1120,7 +1139,7 @@ class _ExplorationActiveMissionViewState
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                             letterSpacing: 0.4,
                           ),
                         ),
@@ -1131,7 +1150,9 @@ class _ExplorationActiveMissionViewState
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.rewardAmberPastel,
+                              color: context.isDarkMode
+                                  ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                                  : AppColors.rewardAmberPastel,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -1139,7 +1160,9 @@ class _ExplorationActiveMissionViewState
                               style: GoogleFonts.poppins(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.rewardAmberText,
+                                color: context.isDarkMode
+                                    ? AppColors.rewardAmber
+                                    : AppColors.rewardAmberText,
                               ),
                             ),
                           ),
@@ -1153,7 +1176,7 @@ class _ExplorationActiveMissionViewState
                       style: GoogleFonts.poppins(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                   ],
@@ -1167,13 +1190,17 @@ class _ExplorationActiveMissionViewState
                 ),
                 decoration: BoxDecoration(
                   color: inArea
-                      ? AppColors.successGreenPastel
-                      : AppColors.brandBluePastel,
+                      ? (context.isDarkMode
+                            ? AppColors.successGreen.withValues(alpha: 0.16)
+                            : AppColors.successGreenPastel)
+                      : (context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: inArea
                         ? AppColors.successGreen.withValues(alpha: 0.45)
-                        : AppColors.brandBlue.withValues(alpha: 0.25),
+                        : context.brandColor.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Column(
@@ -1185,8 +1212,12 @@ class _ExplorationActiveMissionViewState
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: inArea
-                            ? AppColors.successGreenDark
-                            : AppColors.brandBlueDark,
+                            ? (context.isDarkMode
+                                  ? const Color(0xFF4ADE80)
+                                  : AppColors.successGreenDark)
+                            : (context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.brandBlueDark),
                       ),
                     ),
                     Text(
@@ -1195,8 +1226,10 @@ class _ExplorationActiveMissionViewState
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
                         color: inArea
-                            ? AppColors.successGreenText
-                            : AppColors.slateTextMuted,
+                            ? (context.isDarkMode
+                                  ? const Color(0xFF4ADE80)
+                                  : AppColors.successGreenText)
+                            : context.textMuted,
                       ),
                     ),
                   ],
@@ -1208,9 +1241,9 @@ class _ExplorationActiveMissionViewState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.pageBackground,
+              color: context.pageBg,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1223,7 +1256,7 @@ class _ExplorationActiveMissionViewState
                       decoration: BoxDecoration(
                         color: inArea
                             ? AppColors.successGreen
-                            : AppColors.brandBlue,
+                            : context.brandColor,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -1237,8 +1270,10 @@ class _ExplorationActiveMissionViewState
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: inArea
-                              ? AppColors.successGreenDark
-                              : AppColors.slateTextDark,
+                              ? (context.isDarkMode
+                                    ? const Color(0xFF4ADE80)
+                                    : AppColors.successGreenDark)
+                              : context.textPrimary,
                         ),
                       ),
                     ),
@@ -1247,7 +1282,7 @@ class _ExplorationActiveMissionViewState
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -1258,7 +1293,7 @@ class _ExplorationActiveMissionViewState
                   child: Container(
                     height: 8,
                     width: double.infinity,
-                    color: AppColors.slateDivider,
+                    color: context.dividerColor,
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
                       widthFactor: barFactor,
@@ -1267,7 +1302,7 @@ class _ExplorationActiveMissionViewState
                         decoration: BoxDecoration(
                           color: inArea
                               ? AppColors.successGreen
-                              : AppColors.brandBlue,
+                              : context.brandColor,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -1281,7 +1316,7 @@ class _ExplorationActiveMissionViewState
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -1295,9 +1330,9 @@ class _ExplorationActiveMissionViewState
               onPressed: canConfirm ? _confirmWaypointArrival : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.successGreen,
-                disabledBackgroundColor: AppColors.slateDivider,
+                disabledBackgroundColor: context.dividerColor,
                 foregroundColor: AppColors.cardWhite,
-                disabledForegroundColor: AppColors.slateTextMuted,
+                disabledForegroundColor: context.textMuted,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -1357,10 +1392,10 @@ class _ExplorationActiveMissionViewState
                   height: 44,
                   child: OutlinedButton.icon(
                     onPressed: _openWaypointListSheet,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.format_list_bulleted_rounded,
                       size: 16,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     label: Text(
                       'Daftar (${state.completedCount}/${state.totalWaypoints})',
@@ -1369,12 +1404,12 @@ class _ExplorationActiveMissionViewState
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: AppColors.pageBackground,
-                      side: const BorderSide(color: AppColors.slateBorder),
+                      backgroundColor: context.pageBg,
+                      side: BorderSide(color: context.borderColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -1388,10 +1423,12 @@ class _ExplorationActiveMissionViewState
                   height: 44,
                   child: OutlinedButton.icon(
                     onPressed: () => _showWaypointHintDialog(currentWp),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.lightbulb_outline_rounded,
                       size: 16,
-                      color: AppColors.rewardAmberDark,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberDark,
                     ),
                     label: Text(
                       'Petunjuk',
@@ -1400,12 +1437,12 @@ class _ExplorationActiveMissionViewState
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: AppColors.pageBackground,
-                      side: const BorderSide(color: AppColors.slateBorder),
+                      backgroundColor: context.pageBg,
+                      side: BorderSide(color: context.borderColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -1445,9 +1482,11 @@ class _ExplorationActiveMissionViewState
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-            decoration: const BoxDecoration(
-              color: AppColors.successGreenPastel,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            decoration: BoxDecoration(
+              color: context.isDarkMode
+                  ? AppColors.successGreen.withValues(alpha: 0.16)
+                  : AppColors.successGreenPastel,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             ),
             child: Column(
               children: [
@@ -1490,7 +1529,7 @@ class _ExplorationActiveMissionViewState
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                           Text(
@@ -1500,7 +1539,9 @@ class _ExplorationActiveMissionViewState
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.successGreenDark,
+                              color: context.isDarkMode
+                                  ? const Color(0xFF4ADE80)
+                                  : AppColors.successGreenDark,
                             ),
                           ),
                         ],
@@ -1513,17 +1554,25 @@ class _ExplorationActiveMissionViewState
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.rewardAmberPastel,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppColors.rewardAmberBorder),
+                        border: Border.all(
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber.withValues(alpha: 0.35)
+                              : AppColors.rewardAmberBorder,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.bolt_rounded,
                             size: 13,
-                            color: AppColors.rewardAmberDark,
+                            color: context.isDarkMode
+                                ? AppColors.rewardAmber
+                                : AppColors.rewardAmberDark,
                           ),
                           const SizedBox(width: 2),
                           Text(
@@ -1533,7 +1582,9 @@ class _ExplorationActiveMissionViewState
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.rewardAmberDark,
+                              color: context.isDarkMode
+                                  ? AppColors.rewardAmber
+                                  : AppColors.rewardAmberDark,
                             ),
                           ),
                         ],
@@ -1552,9 +1603,9 @@ class _ExplorationActiveMissionViewState
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.pageBackground,
+                    color: context.pageBg,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.slateBorder),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: Column(
                     children: [
@@ -1589,17 +1640,19 @@ class _ExplorationActiveMissionViewState
                             MissionBadgeMedallion(
                               badge: trailBadge,
                               size: 36,
-                              ringColor: AppColors.cardWhite,
+                              ringColor: context.cardBg,
                             )
                           else
                             Container(
                               width: 34,
                               height: 34,
                               decoration: BoxDecoration(
-                                color: AppColors.brandBluePastel,
+                                color: context.isDarkMode
+                                    ? context.brandColor.withValues(alpha: 0.16)
+                                    : AppColors.brandBluePastel,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: AppColors.brandBlue,
+                                  color: context.brandColor,
                                   width: 1.5,
                                 ),
                               ),
@@ -1609,7 +1662,9 @@ class _ExplorationActiveMissionViewState
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.brandBlueDark,
+                                  color: context.isDarkMode
+                                      ? context.brandColor
+                                      : AppColors.brandBlueDark,
                                 ),
                               ),
                             ),
@@ -1626,7 +1681,7 @@ class _ExplorationActiveMissionViewState
                               style: GoogleFonts.poppins(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
+                                color: context.textPrimary,
                               ),
                             ),
                           ),
@@ -1638,7 +1693,9 @@ class _ExplorationActiveMissionViewState
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.brandBlueDark,
+                                color: context.isDarkMode
+                                    ? context.brandColor
+                                    : AppColors.brandBlueDark,
                               ),
                             )
                           else if (!isLastWaypoint)
@@ -1647,7 +1704,9 @@ class _ExplorationActiveMissionViewState
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlueDark,
+                                color: context.isDarkMode
+                                    ? context.brandColor
+                                    : AppColors.brandBlueDark,
                               ),
                             ),
                         ],
@@ -1698,15 +1757,15 @@ class _ExplorationActiveMissionViewState
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlueDark,
+                            color: context.brandColor,
                           ),
                         ),
                       ),
                       Container(
                         width: 4,
                         height: 4,
-                        decoration: const BoxDecoration(
-                          color: AppColors.slateBorderLight,
+                        decoration: BoxDecoration(
+                          color: context.borderLight,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -1718,7 +1777,7 @@ class _ExplorationActiveMissionViewState
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),

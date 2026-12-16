@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_story_card.dart';
 
@@ -84,7 +85,7 @@ class StoryAvatar extends StatelessWidget {
                           color: AppColors.rewardAmber,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.cardWhite,
+                            color: context.cardBg,
                             width: 2,
                           ),
                         ),
@@ -107,7 +108,7 @@ class StoryAvatar extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: emphasizeName ? FontWeight.w600 : FontWeight.w500,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
           ],

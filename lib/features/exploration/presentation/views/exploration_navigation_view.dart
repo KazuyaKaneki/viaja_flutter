@@ -13,6 +13,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
@@ -477,14 +478,14 @@ class _ExplorationNavigationViewState
     );
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       body: Stack(
         children: [
           Positioned.fill(
             child: FlutterMap(
               mapController: _mapController,
               options: MapOptions(
-                backgroundColor: AppColors.pageBackground,
+                backgroundColor: context.pageBg,
                 initialCenter: ViajaMapLimits.startCenter(
                   LatLng(
                     (userLat + destLat) / 2 - 0.0015,
@@ -527,7 +528,7 @@ class _ExplorationNavigationViewState
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
+                  color: context.cardBg,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.rewardAmber),
                   boxShadow: const [
@@ -541,10 +542,12 @@ class _ExplorationNavigationViewState
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.wifi_off_rounded,
                       size: 16,
-                      color: AppColors.rewardAmberText,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberText,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -552,7 +555,7 @@ class _ExplorationNavigationViewState
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -563,7 +566,7 @@ class _ExplorationNavigationViewState
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ),
                     ),
@@ -633,7 +636,7 @@ class _ExplorationNavigationViewState
                 snapSizes: _routeSheetSnapSizes,
                 builder: (context, scrollController) {
                   return ClippedSheetSurface(
-                    color: AppColors.cardWhite,
+                    color: context.cardBg,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(24),
                     ),
@@ -667,7 +670,7 @@ class _ExplorationNavigationViewState
                                   width: 36,
                                   height: 4,
                                   decoration: BoxDecoration(
-                                    color: AppColors.slateBorder,
+                                    color: context.borderColor,
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                 ),
@@ -692,7 +695,9 @@ class _ExplorationNavigationViewState
                                       style: GoogleFonts.poppins(
                                         fontSize: 22,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.successGreenDark,
+                                        color: context.isDarkMode
+                                            ? const Color(0xFF4ADE80)
+                                            : AppColors.successGreenDark,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -702,7 +707,7 @@ class _ExplorationNavigationViewState
                                         style: GoogleFonts.poppins(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
-                                          color: AppColors.slateTextMuted,
+                                          color: context.textMuted,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -744,18 +749,21 @@ class _ExplorationNavigationViewState
                                             ),
                                             padding: const EdgeInsets.all(12),
                                             decoration: BoxDecoration(
-                                              color:
-                                                  AppColors.rewardAmberPastel,
+                                              color: context.isDarkMode
+                                                  ? AppColors.rewardAmber
+                                                        .withValues(alpha: 0.14)
+                                                  : AppColors.rewardAmberPastel,
                                               borderRadius:
                                                   BorderRadius.circular(12),
                                             ),
                                             child: Row(
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.schedule_rounded,
                                                   size: 18,
-                                                  color:
-                                                      AppColors.rewardAmberText,
+                                                  color: context.isDarkMode
+                                                      ? AppColors.rewardAmber
+                                                      : AppColors.rewardAmberText,
                                                 ),
                                                 const SizedBox(width: 10),
                                                 Expanded(
@@ -767,8 +775,10 @@ class _ExplorationNavigationViewState
                                                       fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.w600,
-                                                      color: AppColors
-                                                          .rewardAmberText,
+                                                      color: context.isDarkMode
+                                                          ? AppColors.rewardAmber
+                                                          : AppColors
+                                                                .rewardAmberText,
                                                     ),
                                                   ),
                                                 ),
@@ -781,16 +791,19 @@ class _ExplorationNavigationViewState
                                           Container(
                                             padding: const EdgeInsets.all(12),
                                             decoration: BoxDecoration(
-                                              color: AppColors.brandBluePastel,
+                                              color: context.isDarkMode
+                                                  ? context.brandColor
+                                                        .withValues(alpha: 0.14)
+                                                  : AppColors.brandBluePastel,
                                               borderRadius:
                                                   BorderRadius.circular(12),
                                             ),
                                             child: Row(
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.info_outline_rounded,
                                                   size: 18,
-                                                  color: AppColors.brandBlue,
+                                                  color: context.brandColor,
                                                 ),
                                                 const SizedBox(width: 10),
                                                 Expanded(
@@ -800,8 +813,10 @@ class _ExplorationNavigationViewState
                                                       fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.w500,
-                                                      color: AppColors
-                                                          .brandBlueDark,
+                                                      color: context.isDarkMode
+                                                          ? context.brandColor
+                                                          : AppColors
+                                                                .brandBlueDark,
                                                     ),
                                                   ),
                                                 ),
@@ -847,12 +862,12 @@ class _ExplorationNavigationViewState
                                             ),
                                             onPressed: _copyGoogleMapsLink,
                                             style: OutlinedButton.styleFrom(
-                                              side: const BorderSide(
-                                                color: AppColors.brandBlue,
+                                              side: BorderSide(
+                                                color: context.brandColor,
                                                 width: 1.5,
                                               ),
                                               foregroundColor:
-                                                  AppColors.brandBlue,
+                                                  context.brandColor,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
                                                     BorderRadius.circular(12),
@@ -862,10 +877,10 @@ class _ExplorationNavigationViewState
                                               mainAxisAlignment:
                                                   MainAxisAlignment.center,
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.explore_outlined,
                                                   size: 18,
-                                                  color: AppColors.brandBlue,
+                                                  color: context.brandColor,
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Flexible(
@@ -959,7 +974,7 @@ class _ExplorationNavigationViewState
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.sizeOf(context).height * 0.48,
                   ),
-                  color: AppColors.cardWhite,
+                  color: context.cardBg,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(24),
                   ),
@@ -1000,7 +1015,7 @@ class _ExplorationNavigationViewState
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: const [
                         BoxShadow(
@@ -1021,14 +1036,14 @@ class _ExplorationNavigationViewState
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.slateBorder,
+                                color: context.borderColor,
                                 width: 1.5,
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.chevron_left_rounded,
                               size: 24,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                           ),
                         ),
@@ -1042,7 +1057,7 @@ class _ExplorationNavigationViewState
                                 style: GoogleFonts.poppins(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.slateTextDark,
+                                  color: context.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1053,7 +1068,7 @@ class _ExplorationNavigationViewState
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.slateTextMuted,
+                                  color: context.textMuted,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1086,7 +1101,7 @@ class _ExplorationNavigationViewState
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           shape: BoxShape.circle,
           boxShadow: const [
             BoxShadow(
@@ -1096,7 +1111,7 @@ class _ExplorationNavigationViewState
             ),
           ],
         ),
-        child: Icon(icon, size: 20, color: AppColors.slateTextDark),
+        child: Icon(icon, size: 20, color: context.textPrimary),
       ),
     );
   }
@@ -1107,11 +1122,13 @@ class _ExplorationNavigationViewState
         Container(
           width: 32,
           height: 32,
-          decoration: const BoxDecoration(
-            color: AppColors.brandBluePastel,
+          decoration: BoxDecoration(
+            color: context.isDarkMode
+                ? context.brandColor.withValues(alpha: 0.16)
+                : AppColors.brandBluePastel,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 18, color: AppColors.brandBlue),
+          child: Icon(icon, size: 18, color: context.brandColor),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1120,7 +1137,7 @@ class _ExplorationNavigationViewState
             style: GoogleFonts.poppins(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ),
@@ -1138,7 +1155,7 @@ class _ExplorationNavigationViewState
             width: 36,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.slateBorder,
+              color: context.borderColor,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1149,7 +1166,9 @@ class _ExplorationNavigationViewState
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.successGreenPastel,
+              color: context.isDarkMode
+                  ? AppColors.successGreen.withValues(alpha: 0.16)
+                  : AppColors.successGreenPastel,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.successGreen, width: 2),
             ),
@@ -1167,7 +1186,7 @@ class _ExplorationNavigationViewState
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 4),
@@ -1177,7 +1196,7 @@ class _ExplorationNavigationViewState
           style: GoogleFonts.poppins(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: AppColors.slateTextMuted,
+            color: context.textMuted,
           ),
         ),
         const SizedBox(height: 20),
@@ -1232,7 +1251,7 @@ class _ExplorationNavigationViewState
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
             ),
           ),
@@ -1275,7 +1294,7 @@ class _ExplorationNavigationViewState
             20,
             24 + MediaQuery.viewPaddingOf(context).bottom,
           ),
-          color: AppColors.cardWhite,
+          color: sheetContext.cardBg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1286,7 +1305,7 @@ class _ExplorationNavigationViewState
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
+                    color: sheetContext.borderColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1298,13 +1317,15 @@ class _ExplorationNavigationViewState
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                      color: sheetContext.isDarkMode
+                          ? sheetContext.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.turn_right_rounded,
                       size: 20,
-                      color: AppColors.brandBlue,
+                      color: sheetContext.brandColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1317,14 +1338,14 @@ class _ExplorationNavigationViewState
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: sheetContext.textPrimary,
                           ),
                         ),
                         Text(
                           '${steps.length} langkah navigasi menuju destinasi',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                            color: AppColors.slateTextMuted,
+                            color: sheetContext.textMuted,
                           ),
                         ),
                       ],
@@ -1346,13 +1367,15 @@ class _ExplorationNavigationViewState
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: isFirst
-                            ? AppColors.brandBluePastel
-                            : AppColors.pageBackground,
+                            ? (context.isDarkMode
+                                  ? context.brandColor.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel)
+                            : context.pageBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isFirst
-                              ? AppColors.brandBlue
-                              : AppColors.slateBorder,
+                              ? context.brandColor
+                              : context.borderColor,
                         ),
                       ),
                       child: Row(
@@ -1363,7 +1386,7 @@ class _ExplorationNavigationViewState
                             decoration: BoxDecoration(
                               color: isFirst
                                   ? AppColors.brandBlue
-                                  : AppColors.cardWhite,
+                                  : context.cardBg,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
@@ -1371,7 +1394,7 @@ class _ExplorationNavigationViewState
                               size: 18,
                               color: isFirst
                                   ? AppColors.cardWhite
-                                  : AppColors.brandBlue,
+                                  : context.brandColor,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1387,8 +1410,10 @@ class _ExplorationNavigationViewState
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
                                     color: isFirst
-                                        ? AppColors.brandBlueDark
-                                        : AppColors.slateTextMuted,
+                                        ? (context.isDarkMode
+                                              ? context.brandColor
+                                              : AppColors.brandBlueDark)
+                                        : context.textMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -1398,8 +1423,10 @@ class _ExplorationNavigationViewState
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: isFirst
-                                        ? AppColors.brandBlueDark
-                                        : AppColors.slateTextDark,
+                                        ? (context.isDarkMode
+                                              ? context.textPrimary
+                                              : AppColors.brandBlueDark)
+                                        : context.textPrimary,
                                   ),
                                 ),
                               ],

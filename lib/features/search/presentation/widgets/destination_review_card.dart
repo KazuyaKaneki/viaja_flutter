@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
@@ -20,9 +21,9 @@ class DestinationReviewCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,10 +38,12 @@ class DestinationReviewCard extends StatelessWidget {
                   fallback: Container(
                     width: 38,
                     height: 38,
-                    color: AppColors.brandBluePastel,
-                    child: const Icon(
+                    color: context.isDarkMode
+                        ? AppColors.brandBlue.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
+                    child: Icon(
                       Icons.person_rounded,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ),
@@ -53,7 +56,7 @@ class DestinationReviewCard extends StatelessWidget {
                     Text(
                       review.author,
                       style: GoogleFonts.poppins(
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -61,7 +64,7 @@ class DestinationReviewCard extends StatelessWidget {
                     Text(
                       review.dateLabel,
                       style: GoogleFonts.poppins(
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                         fontSize: 10,
                       ),
                     ),
@@ -90,7 +93,7 @@ class DestinationReviewCard extends StatelessWidget {
           Text(
             review.message,
             style: GoogleFonts.poppins(
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
               fontSize: 11,
               height: 1.55,
             ),
@@ -112,7 +115,7 @@ class DestinationReviewCard extends StatelessWidget {
                     fallback: Container(
                       width: 86,
                       height: 72,
-                      color: AppColors.slateDivider,
+                      color: context.dividerColor,
                     ),
                   ),
                 ),

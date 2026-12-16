@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_data.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
@@ -82,6 +83,27 @@ class EventHeroPalette {
 
   static EventHeroPalette of(EventHeroTone tone) {
     return tone == EventHeroTone.light ? light : dark;
+  }
+
+  static EventHeroPalette ofContext(BuildContext context, EventHeroTone tone) {
+    if (tone == EventHeroTone.dark) return dark;
+    if (!context.isDarkMode) return light;
+    return EventHeroPalette(
+      surfaceColor: context.cardBg,
+      border: context.borderColor,
+      title: context.textPrimary,
+      muted: context.textMuted,
+      accent: context.brandColor,
+      trackFilled: context.brandColor,
+      trackEmpty: context.dividerColor,
+      buttonBackground: AppColors.brandBlue,
+      buttonForeground: AppColors.cardWhite,
+      softFill: context.subtleBg,
+      softText: context.textPrimary,
+      rankText: context.textPrimary,
+      divider: context.borderLight,
+      shadow: Colors.black.withValues(alpha: 0.28),
+    );
   }
 }
 
@@ -180,11 +202,14 @@ class EventHeroXpChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return ViajaChip(
       label: label,
       icon: Icons.flash_on_rounded,
-      backgroundColor: AppColors.rewardAmberPastel,
-      textColor: AppColors.rewardAmberText,
+      backgroundColor: isDark
+          ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+          : AppColors.rewardAmberPastel,
+      textColor: isDark ? AppColors.rewardAmber : AppColors.rewardAmberText,
       fontSize: 10,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     );
@@ -203,11 +228,16 @@ class EventHeroRewardBadgeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final chip = ViajaChip(
       label: compactLabel ?? label,
       icon: Icons.military_tech_rounded,
-      backgroundColor: AppColors.missionPurplePastel,
-      textColor: AppColors.missionPurpleText,
+      backgroundColor: isDark
+          ? AppColors.missionPurple.withValues(alpha: 0.18)
+          : AppColors.missionPurplePastel,
+      textColor: isDark
+          ? const Color(0xFFC084FC)
+          : AppColors.missionPurpleText,
       fontSize: 10,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     );

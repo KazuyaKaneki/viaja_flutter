@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 
 class AppSearchHeader extends StatelessWidget {
@@ -26,15 +27,17 @@ class AppSearchHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     if (lightEditorialStyle) {
       return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: AppColors.cardWhite,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+        value: SystemUiOverlayStyle(
+          statusBarColor: context.cardBg,
+          statusBarIconBrightness:
+              context.isDarkMode ? Brightness.light : Brightness.dark,
+          statusBarBrightness:
+              context.isDarkMode ? Brightness.dark : Brightness.light,
         ),
         child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.cardWhite,
-            border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
+          decoration: BoxDecoration(
+            color: context.cardBg,
+            border: Border(bottom: BorderSide(color: context.dividerColor)),
           ),
           child: SafeArea(
             bottom: false,
@@ -50,8 +53,8 @@ class AppSearchHeader extends StatelessWidget {
                         SearchBackButton(
                           padding: EdgeInsets.zero,
                           onPressed: onBack,
-                          backgroundColor: AppColors.pageBackground,
-                          iconColor: AppColors.slateTextDark,
+                          backgroundColor: context.pageBg,
+                          iconColor: context.textPrimary,
                           isCircle: true,
                         ),
                         const SizedBox(width: 12),
@@ -62,7 +65,9 @@ class AppSearchHeader extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.poppins(
-                            color: AppColors.navyDarkText,
+                            color: context.isDarkMode
+                                ? context.textPrimary
+                                : AppColors.navyDarkText,
                             fontSize: 19,
                             fontWeight: FontWeight.w700,
                           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/league/domain/models/league_participant.dart';
 
@@ -79,8 +80,13 @@ class LeagueAvatar extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.cardWhite,
-              border: Border.all(color: borderColor, width: borderWidth),
+              color: context.cardBg,
+              border: Border.all(
+                color: borderColor == AppColors.slateBorder
+                    ? context.borderColor
+                    : borderColor,
+                width: borderWidth,
+              ),
               boxShadow: shadows,
             ),
             child: ClipOval(child: image),
@@ -95,7 +101,7 @@ class LeagueAvatar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.brandBlue,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.cardWhite, width: 1.5),
+                border: Border.all(color: context.cardBg, width: 1.5),
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,

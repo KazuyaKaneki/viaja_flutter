@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
@@ -166,7 +167,7 @@ class _AdminDestinationReviewViewState
                         style: GoogleFonts.poppins(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                           height: 1.25,
                         ),
                       ),
@@ -175,7 +176,7 @@ class _AdminDestinationReviewViewState
                         sub.region,
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: AppColors.slateTextMuted,
+                          color: context.textSecondary,
                         ),
                       ),
                     ],
@@ -188,7 +189,9 @@ class _AdminDestinationReviewViewState
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                        : AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -196,7 +199,9 @@ class _AdminDestinationReviewViewState
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.rewardAmberText,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberText,
                     ),
                   ),
                 ),
@@ -222,7 +227,7 @@ class _AdminDestinationReviewViewState
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -230,7 +235,7 @@ class _AdminDestinationReviewViewState
                 sub.description!,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppColors.slateTextMedium,
+                  color: context.textSecondary,
                   height: 1.5,
                 ),
               ),
@@ -242,7 +247,7 @@ class _AdminDestinationReviewViewState
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -253,7 +258,7 @@ class _AdminDestinationReviewViewState
                     '• $rule',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: AppColors.slateTextMedium,
+                      color: context.textSecondary,
                     ),
                   ),
                 ),
@@ -265,7 +270,7 @@ class _AdminDestinationReviewViewState
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),

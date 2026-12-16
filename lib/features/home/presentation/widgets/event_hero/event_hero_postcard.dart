@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_data.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_parts.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -24,8 +25,8 @@ class EventHeroPostcard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = EventHeroPalette.of(tone);
-    final onDark = tone == EventHeroTone.dark;
+    final palette = EventHeroPalette.ofContext(context, tone);
+    final onDark = tone == EventHeroTone.dark || context.isDarkMode;
     return Container(
       decoration: BoxDecoration(
         color: palette.surfaceGradient == null ? palette.surfaceColor : null,

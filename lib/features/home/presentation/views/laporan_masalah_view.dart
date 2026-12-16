@@ -9,6 +9,7 @@ import 'package:viaja_app/core/network/multipart_file_helper.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -112,7 +113,8 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
       SnackBar(
         content: Text(message, style: GoogleFonts.poppins(fontSize: 12)),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: background ?? AppColors.slateTextDark,
+        backgroundColor: background ??
+            (context.isDarkMode ? context.elevatedBg : AppColors.slateTextDark),
       ),
     );
   }
@@ -120,15 +122,13 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
   Future<void> _showDestinationPicker() async {
     final destinations = _availableDestinations();
     final searchController = TextEditingController();
-    final picked = await showViajaBottomSheet<({ExplorationDestination? dest, bool clear})>(
-      context: context,
-      isScrollControlled: true,
-      constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) {
+    final picked =
+        await showViajaAdaptivePicker<
+          ({ExplorationDestination? dest, bool clear})
+        >(
+          context: context,
+          maxDialogWidth: 500,
+          builder: (sheetCtx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             final query = searchController.text.trim().toLowerCase();
@@ -154,7 +154,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                           width: 40,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: AppColors.slateBorder,
+                            color: ctx.borderColor,
                             borderRadius: BorderRadius.circular(100),
                           ),
                         ),
@@ -165,53 +165,54 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: ctx.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: searchController,
                         onChanged: (_) => setSheetState(() {}),
-                        style: GoogleFonts.poppins(fontSize: 13),
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: ctx.textPrimary,
+                        ),
                         decoration: InputDecoration(
                           hintText: 'Cari nama atau lokasi destinasi...',
                           hintStyle: GoogleFonts.poppins(
                             fontSize: 12,
-                            color: AppColors.slateTextLight,
+                            color: ctx.textMuted,
                           ),
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Icons.search_rounded,
                             size: 20,
-                            color: AppColors.slateTextLight,
+                            color: ctx.textMuted,
                           ),
                           filled: true,
-                          fillColor: AppColors.pageBackgroundAlt,
+                          fillColor: ctx.subtleBg,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.slateBorder,
-                            ),
+                            borderSide: BorderSide(color: ctx.borderColor),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.slateBorder,
-                            ),
+                            borderSide: BorderSide(color: ctx.borderColor),
                           ),
                         ),
                       ),
                       const SizedBox(height: 10),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const CircleAvatar(
-                          backgroundColor: AppColors.skyBlueBadge,
+                        leading: CircleAvatar(
+                          backgroundColor: ctx.isDarkMode
+                              ? ctx.brandColor.withValues(alpha: 0.16)
+                              : AppColors.skyBlueBadge,
                           child: Icon(
                             Icons.public_rounded,
-                            color: AppColors.buttonBlue,
+                            color: ctx.brandColor,
                             size: 20,
                           ),
                         ),
@@ -220,14 +221,14 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: ctx.textPrimary,
                           ),
                         ),
                         subtitle: Text(
                           'Untuk kendala aplikasi, akun, atau laporan umum',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: AppColors.slateTextMuted,
+                            color: ctx.textMuted,
                           ),
                         ),
                         onTap: () =>
@@ -241,7 +242,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                                   'Destinasi tidak ditemukan.',
                                   style: GoogleFonts.poppins(
                                     fontSize: 12,
-                                    color: AppColors.slateTextMuted,
+                                    color: ctx.textMuted,
                                   ),
                                 ),
                               )
@@ -264,8 +265,8 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                                     leading: Icon(
                                       Icons.location_on_rounded,
                                       color: isSelected
-                                          ? AppColors.buttonBlue
-                                          : AppColors.slateTextMuted,
+                                          ? ctx.brandColor
+                                          : ctx.textMuted,
                                     ),
                                     title: Text(
                                       item.name,
@@ -274,7 +275,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                                         fontWeight: isSelected
                                             ? FontWeight.w700
                                             : FontWeight.w600,
-                                        color: AppColors.slateTextDark,
+                                        color: ctx.textPrimary,
                                       ),
                                     ),
                                     subtitle: Text(
@@ -285,13 +286,13 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.poppins(
                                         fontSize: 11,
-                                        color: AppColors.slateTextMuted,
+                                        color: ctx.textMuted,
                                       ),
                                     ),
                                     trailing: isSelected
-                                        ? const Icon(
+                                        ? Icon(
                                             Icons.check_circle_rounded,
-                                            color: AppColors.buttonBlue,
+                                            color: ctx.brandColor,
                                             size: 20,
                                           )
                                         : null,
@@ -400,16 +401,16 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
     return DiscardChangesGuard(
       hasChanges: _hasChanges,
       child: Scaffold(
-        backgroundColor: AppColors.white,
+        backgroundColor: context.isDarkMode ? context.pageBg : AppColors.white,
         appBar: AppBar(
-          backgroundColor: AppColors.white,
+          backgroundColor: context.isDarkMode ? context.cardBg : AppColors.white,
           elevation: 0,
           surfaceTintColor: AppColors.transparent,
           leading: IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
               size: 20,
             ),
           ),
@@ -418,7 +419,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           centerTitle: true,
@@ -476,10 +477,10 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.access_time_rounded,
                       size: 14,
-                      color: AppColors.slateTextLight,
+                      color: context.textMuted,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -488,7 +489,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -507,9 +508,15 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.skyBlueBadge,
+        color: context.isDarkMode
+            ? AppColors.buttonBlue.withValues(alpha: 0.16)
+            : AppColors.skyBlueBadge,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.brandBluePastel),
+        border: Border.all(
+          color: context.isDarkMode
+              ? context.brandColor.withValues(alpha: 0.35)
+              : AppColors.brandBluePastel,
+        ),
       ),
       child: Row(
         children: [
@@ -542,7 +549,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -550,7 +557,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                   'Laporkan kendala geofence, konten tidak pantas, atau anomali sistem demi petualangan yang aman dan nyaman.',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -607,7 +614,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
                 letterSpacing: 0.5,
               ),
             ),
@@ -622,7 +629,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.buttonBlue,
+                    color: context.brandColor,
                   ),
                 ),
               ),
@@ -637,9 +644,9 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.pageBackgroundAlt,
+              color: context.subtleBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -650,7 +657,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                       dest == null
                           ? Icons.public_rounded
                           : Icons.location_on_rounded,
-                      color: AppColors.buttonBlue,
+                      color: context.brandColor,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -660,13 +667,13 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                       size: 20,
                     ),
                   ],
@@ -678,7 +685,9 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.skyBlueBadge,
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.16)
+                        : AppColors.skyBlueBadge,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -686,7 +695,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.buttonBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ),
@@ -711,7 +720,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -721,7 +730,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
               '${_descController.text.length}/500',
               style: GoogleFonts.poppins(
                 fontSize: 10,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -742,24 +751,24 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                 'Ceritakan kendala yang kamu temukan di lapangan, misalnya radius terlalu sempit atau jalur ditutup...',
             hintStyle: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
-            fillColor: AppColors.pageBackgroundAlt,
+            fillColor: context.subtleBg,
             filled: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.slateBorder),
+              borderSide: BorderSide(color: context.borderColor),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.slateBorder),
+              borderSide: BorderSide(color: context.borderColor),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.buttonBlue),
+              borderSide: BorderSide(color: context.brandColor),
             ),
           ),
-          style: GoogleFonts.poppins(fontSize: 12),
+          style: GoogleFonts.poppins(fontSize: 12, color: context.textPrimary),
         ),
       ],
     );
@@ -774,7 +783,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextMuted,
+            color: context.textMuted,
             letterSpacing: 0.5,
           ),
         ),
@@ -798,10 +807,10 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                   width: 90,
                   height: 90,
                   decoration: BoxDecoration(
-                    color: AppColors.pageBackgroundAlt,
+                    color: context.subtleBg,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.buttonBlue,
+                      color: context.brandColor,
                       style: BorderStyle.solid,
                     ),
                   ),
@@ -809,9 +818,9 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.add_photo_alternate_rounded,
-                          color: AppColors.buttonBlue,
+                          color: context.brandColor,
                           size: 22,
                         ),
                         const SizedBox(height: 4),
@@ -821,7 +830,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.buttonBlue,
+                            color: context.brandColor,
                             height: 1.1,
                           ),
                         ),
@@ -837,7 +846,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
           'Format JPG, PNG maks. 5MB. Membantu tim kurator memvalidasi lebih cepat.',
           style: GoogleFonts.poppins(
             fontSize: 10,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
         ),
       ],
@@ -919,7 +928,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextMuted,
+            color: context.textMuted,
             letterSpacing: 0.5,
           ),
         ),
@@ -936,8 +945,10 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                 ),
                 child: Material(
                   color: isSelected
-                      ? AppColors.skyBlueBadge
-                      : AppColors.pageBackgroundAlt,
+                      ? (context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.18)
+                            : AppColors.skyBlueBadge)
+                      : context.subtleBg,
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -955,8 +966,8 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.buttonBlue
-                              : AppColors.slateBorder,
+                              ? context.brandColor
+                              : context.borderColor,
                           width: isSelected ? 1.5 : 1,
                         ),
                       ),
@@ -968,8 +979,8 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: isSelected
-                                  ? AppColors.buttonBlue
-                                  : AppColors.slateTextDark,
+                                  ? context.brandColor
+                                  : context.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -977,7 +988,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                             p['subtitle']!,
                             style: GoogleFonts.poppins(
                               fontSize: 9,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                             textAlign: TextAlign.center,
                             maxLines: 1,

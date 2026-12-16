@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Bertanya dulu sebelum form yang sudah diubah ditinggalkan. Menutup lewat
@@ -31,7 +32,7 @@ class DiscardChangesGuard extends StatelessWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -47,7 +48,7 @@ class DiscardChangesGuard extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: sheetContext.borderColor,
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),
@@ -55,8 +56,10 @@ class DiscardChangesGuard extends StatelessWidget {
               Container(
                 width: 52,
                 height: 52,
-                decoration: const BoxDecoration(
-                  color: AppColors.errorRedPastel,
+                decoration: BoxDecoration(
+                  color: sheetContext.isDarkMode
+                      ? AppColors.badgeRed.withValues(alpha: 0.18)
+                      : AppColors.errorRedPastel,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -72,7 +75,7 @@ class DiscardChangesGuard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: sheetContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -82,7 +85,7 @@ class DiscardChangesGuard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
+                  color: sheetContext.textMuted,
                   height: 1.45,
                 ),
               ),
@@ -97,7 +100,7 @@ class DiscardChangesGuard extends StatelessWidget {
                         key: const ValueKey('discard-changes-continue'),
                         onPressed: () => Navigator.of(sheetContext).pop(false),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.slateBorder),
+                          side: BorderSide(color: sheetContext.borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -109,7 +112,7 @@ class DiscardChangesGuard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: sheetContext.textPrimary,
                           ),
                         ),
                       ),

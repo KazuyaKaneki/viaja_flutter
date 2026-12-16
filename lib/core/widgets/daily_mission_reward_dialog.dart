@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
@@ -44,7 +45,9 @@ class DailyMissionRewardDialog extends StatelessWidget {
   }) {
     return showViajaDialog<void>(
       context: context,
-      barrierColor: AppColors.slateTextDark.withValues(alpha: 0.43),
+      barrierColor: context.isDarkMode
+          ? Colors.black.withValues(alpha: 0.65)
+          : AppColors.slateTextDark.withValues(alpha: 0.43),
       builder: (_) => DailyMissionRewardDialog(
         missionTitle: missionTitle,
         xpAwarded: xpAwarded,
@@ -102,17 +105,23 @@ class DailyMissionRewardDialog extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: isAllCompleted
-                  ? AppColors.rewardAmberBorder
-                  : AppColors.coastalSkyBorder,
+                  ? (context.isDarkMode
+                        ? AppColors.rewardAmber.withValues(alpha: 0.5)
+                        : AppColors.rewardAmberBorder)
+                  : (context.isDarkMode
+                        ? context.borderColor
+                        : AppColors.coastalSkyBorder),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.slateTextDark.withValues(alpha: 0.16),
+                color: context.isDarkMode
+                    ? Colors.black.withValues(alpha: 0.35)
+                    : AppColors.slateTextDark.withValues(alpha: 0.16),
                 blurRadius: 24,
                 offset: const Offset(0, 12),
               ),
@@ -125,8 +134,8 @@ class DailyMissionRewardDialog extends StatelessWidget {
               children: [
                 Center(
                   child: isAllCompleted
-                      ? _buildM2ACrest()
-                      : _buildM1AEmblem(),
+                      ? _buildM2ACrest(context)
+                      : _buildM1AEmblem(context),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -139,8 +148,10 @@ class DailyMissionRewardDialog extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
                     color: isAllCompleted
-                        ? AppColors.statMintText
-                        : AppColors.coastalSkyDeep,
+                        ? (context.isDarkMode
+                              ? const Color(0xFF4ADE80)
+                              : AppColors.statMintText)
+                        : context.brandColor,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -151,8 +162,8 @@ class DailyMissionRewardDialog extends StatelessWidget {
                     fontSize: isAllCompleted ? 32 : 30,
                     fontWeight: FontWeight.w700,
                     color: isAllCompleted
-                        ? AppColors.coastalSkyDeep
-                        : AppColors.slateTextDark,
+                        ? context.brandColor
+                        : context.textPrimary,
                     height: 1.15,
                   ),
                 ),
@@ -165,16 +176,24 @@ class DailyMissionRewardDialog extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.briefingAmberPillBg,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.briefingAmberPillBg,
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: AppColors.rewardAmberBorder),
+                        border: Border.all(
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber.withValues(alpha: 0.4)
+                              : AppColors.rewardAmberBorder,
+                        ),
                       ),
                       child: Text(
                         'Misi +$xpAwarded XP  ·  Bonus +$bonusXp XP',
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.briefingAmberText,
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.briefingAmberText,
                         ),
                       ),
                     ),
@@ -187,12 +206,12 @@ class DailyMissionRewardDialog extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.streakBodyText,
+                      color: context.textSecondary,
                     ),
                   ),
                 ],
                 const SizedBox(height: 14),
-                Container(height: 1, color: AppColors.slateBorder),
+                Container(height: 1, color: context.dividerColor),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -205,7 +224,7 @@ class DailyMissionRewardDialog extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -215,7 +234,7 @@ class DailyMissionRewardDialog extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.coastalSkyDeep,
+                        color: context.brandColor,
                       ),
                     ),
                   ],
@@ -231,7 +250,7 @@ class DailyMissionRewardDialog extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.streakBodyText,
+                    color: context.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -242,8 +261,10 @@ class DailyMissionRewardDialog extends StatelessWidget {
                     onPressed:
                         onContinue ?? () => AppNav.pop(context),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.coastalSkyDeep,
-                      foregroundColor: AppColors.white,
+                      backgroundColor: context.brandColor,
+                      foregroundColor: context.isDarkMode
+                          ? const Color(0xFF082F49)
+                          : AppColors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -266,25 +287,29 @@ class DailyMissionRewardDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildM1AEmblem() {
+  Widget _buildM1AEmblem(BuildContext context) {
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: AppColors.briefingAmberPillBg,
+        color: context.isDarkMode
+            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+            : AppColors.briefingAmberPillBg,
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.rewardAmber, width: 1.5),
       ),
       alignment: Alignment.center,
-      child: const Icon(
+      child: Icon(
         Icons.star_outline_rounded,
         size: 24,
-        color: AppColors.rewardAmberDark,
+        color: context.isDarkMode
+            ? AppColors.rewardAmber
+            : AppColors.rewardAmberDark,
       ),
     );
   }
 
-  Widget _buildM2ACrest() {
+  Widget _buildM2ACrest(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -301,15 +326,19 @@ class DailyMissionRewardDialog extends StatelessWidget {
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            color: AppColors.statMintPastel,
+            color: context.isDarkMode
+                ? AppColors.sunriseSafeGreen.withValues(alpha: 0.16)
+                : AppColors.statMintPastel,
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.sunriseSafeGreen, width: 1.5),
           ),
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             Icons.verified_user_outlined,
             size: 26,
-            color: AppColors.statMintText,
+            color: context.isDarkMode
+                ? const Color(0xFF4ADE80)
+                : AppColors.statMintText,
           ),
         ),
         const SizedBox(width: 8),
@@ -354,7 +383,7 @@ class _DualSegmentXpTrack extends StatelessWidget {
             width: totalWidth,
             height: 6,
             decoration: BoxDecoration(
-              color: AppColors.slateBorder,
+              color: context.borderColor,
               borderRadius: BorderRadius.circular(3),
             ),
             child: ClipRRect(
@@ -366,7 +395,7 @@ class _DualSegmentXpTrack extends StatelessWidget {
                       width: baseWidth,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: AppColors.coastalSkyDeep,
+                        color: context.brandColor,
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),

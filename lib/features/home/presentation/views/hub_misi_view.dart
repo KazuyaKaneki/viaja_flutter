@@ -7,6 +7,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
@@ -58,7 +59,7 @@ class HubMisiView extends ConsumerWidget {
     final streakState = ref.watch(streakViewModelProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -216,7 +217,9 @@ class HubMisiView extends ConsumerWidget {
             style: GoogleFonts.poppins(fontSize: 12),
           ),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.navyDarkText,
+          backgroundColor: context.isDarkMode
+              ? context.elevatedBg
+              : AppColors.navyDarkText,
         ),
       );
   }
@@ -250,7 +253,7 @@ class HubMisiView extends ConsumerWidget {
 
   /// The quest photo: the server image when there is one, with the asset as
   /// placeholder and fallback.
-  Widget _questImage(QuestItem quest, double size) {
+  Widget _questImage(BuildContext context, QuestItem quest, double size) {
     final path =
         quest.imageUrl ??
         quest.imagePath ??
@@ -263,8 +266,8 @@ class HubMisiView extends ConsumerWidget {
       fallback: Container(
         width: size,
         height: size,
-        color: AppColors.slateDivider,
-        child: const Icon(Icons.image, color: AppColors.slateTextMuted),
+        color: context.dividerColor,
+        child: Icon(Icons.image, color: context.textMuted),
       ),
     );
   }
@@ -288,17 +291,21 @@ class HubMisiView extends ConsumerWidget {
       ),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ViajaChip(
             label: 'SEDANG BERJALAN',
-            backgroundColor: AppColors.rewardAmberPastel,
-            textColor: AppColors.rewardAmberText,
+            backgroundColor: context.isDarkMode
+                ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                : AppColors.rewardAmberPastel,
+            textColor: context.isDarkMode
+                ? AppColors.rewardAmber
+                : AppColors.rewardAmberText,
             fontSize: 10,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           ),
@@ -308,7 +315,7 @@ class HubMisiView extends ConsumerWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: _questImage(quest, 60),
+                child: _questImage(context, quest, 60),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -322,7 +329,7 @@ class HubMisiView extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     if (quest.subtitle.isNotEmpty)
@@ -332,7 +339,7 @@ class HubMisiView extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 10,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                     const SizedBox(height: 6),
@@ -341,9 +348,9 @@ class HubMisiView extends ConsumerWidget {
                       child: LinearProgressIndicator(
                         value: quest.progressRatio,
                         minHeight: 5,
-                        backgroundColor: AppColors.slateDivider,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.brandBlue,
+                        backgroundColor: context.dividerColor,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          context.brandColor,
                         ),
                       ),
                     ),
@@ -355,7 +362,7 @@ class HubMisiView extends ConsumerWidget {
                           'Waypoint ${quest.currentProgress} dari ${quest.maxProgress}',
                           style: GoogleFonts.poppins(
                             fontSize: 10,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                         Text(
@@ -363,7 +370,7 @@ class HubMisiView extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ],
@@ -376,8 +383,12 @@ class HubMisiView extends ConsumerWidget {
           const SizedBox(height: 12),
           ViajaChip(
             label: '+${quest.xpReward} XP',
-            backgroundColor: AppColors.rewardAmberPastel,
-            textColor: AppColors.rewardAmberText,
+            backgroundColor: context.isDarkMode
+                ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                : AppColors.rewardAmberPastel,
+            textColor: context.isDarkMode
+                ? AppColors.rewardAmber
+                : AppColors.rewardAmberText,
             fontSize: 10,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           ),
@@ -436,7 +447,7 @@ class HubMisiView extends ConsumerWidget {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -469,8 +480,10 @@ class HubMisiView extends ConsumerWidget {
               },
               trailing: ViajaChip(
                 label: '${quests.length} misi',
-                backgroundColor: AppColors.brandBluePastel,
-                textColor: AppColors.brandBlue,
+                backgroundColor: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
+                textColor: context.brandColor,
                 fontSize: 11,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
@@ -489,7 +502,7 @@ class HubMisiView extends ConsumerWidget {
                     '${quests.length} misi tersedia · urut ${viewModel.getSortLabel(state.selectedSort).toLowerCase()}',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -504,9 +517,9 @@ class HubMisiView extends ConsumerWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -516,14 +529,14 @@ class HubMisiView extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 16,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ],
                     ),
@@ -608,16 +621,16 @@ class HubMisiView extends ConsumerWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.travel_explore_rounded,
             size: 28,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
           const SizedBox(height: 6),
           Text(
@@ -625,7 +638,7 @@ class HubMisiView extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -634,7 +647,7 @@ class HubMisiView extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
         ],
@@ -650,7 +663,7 @@ class HubMisiView extends ConsumerWidget {
     showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -667,7 +680,7 @@ class HubMisiView extends ConsumerWidget {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.slateBorderLight,
+                      color: ctx.borderLight,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -678,7 +691,7 @@ class HubMisiView extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: ctx.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -698,13 +711,17 @@ class HubMisiView extends ConsumerWidget {
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.brandBluePastel.withValues(alpha: 0.5)
+                            ? (ctx.isDarkMode
+                                  ? ctx.brandColor.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel.withValues(
+                                      alpha: 0.5,
+                                    ))
                             : AppColors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.brandBlue
-                              : AppColors.slateBorder,
+                              ? ctx.brandColor
+                              : ctx.borderColor,
                         ),
                       ),
                       child: Row(
@@ -718,16 +735,16 @@ class HubMisiView extends ConsumerWidget {
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: isSelected
-                                    ? AppColors.brandBlue
-                                    : AppColors.slateTextDark,
+                                    ? ctx.brandColor
+                                    : ctx.textPrimary,
                               ),
                             ),
                           ),
                           if (isSelected)
-                            const Icon(
+                            Icon(
                               Icons.check_rounded,
                               size: 18,
-                              color: AppColors.brandBlue,
+                              color: ctx.brandColor,
                             ),
                         ],
                       ),
@@ -764,7 +781,9 @@ class HubMisiView extends ConsumerWidget {
                 style: GoogleFonts.poppins(fontSize: 12),
               ),
               behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.navyDarkText,
+              backgroundColor: context.isDarkMode
+                  ? context.elevatedBg
+                  : AppColors.navyDarkText,
             ),
           );
           return;
@@ -775,9 +794,9 @@ class HubMisiView extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -794,7 +813,7 @@ class HubMisiView extends ConsumerWidget {
                               AppColors.slateTextMuted,
                               BlendMode.saturation,
                             ),
-                            child: _questImage(quest, 68),
+                            child: _questImage(context, quest, 68),
                           ),
                           Container(
                             width: 26,
@@ -813,7 +832,7 @@ class HubMisiView extends ConsumerWidget {
                           ),
                         ],
                       )
-                    : _questImage(quest, 68),
+                    : _questImage(context, quest, 68),
               ),
             const SizedBox(width: 12),
             Expanded(
@@ -825,9 +844,7 @@ class HubMisiView extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: isLocked
-                          ? AppColors.slateTextMuted
-                          : AppColors.slateTextDark,
+                      color: isLocked ? context.textMuted : context.textPrimary,
                     ),
                   ),
                   Text(
@@ -835,8 +852,8 @@ class HubMisiView extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       color: isLocked
-                          ? AppColors.slateTextLight
-                          : AppColors.slateTextMuted,
+                          ? context.textMuted.withValues(alpha: 0.7)
+                          : context.textMuted,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -848,8 +865,12 @@ class HubMisiView extends ConsumerWidget {
                         ViajaChip(
                           key: ValueKey('hub-quest-done-${quest.id}'),
                           label: 'Selesai',
-                          backgroundColor: AppColors.successGreenPastel,
-                          textColor: AppColors.successGreenText,
+                          backgroundColor: context.isDarkMode
+                              ? AppColors.successGreen.withValues(alpha: 0.16)
+                              : AppColors.successGreenPastel,
+                          textColor: context.isDarkMode
+                              ? const Color(0xFF4ADE80)
+                              : AppColors.successGreenText,
                           fontSize: 9,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
@@ -861,11 +882,17 @@ class HubMisiView extends ConsumerWidget {
                             ? '${quest.currentProgress}/${quest.maxProgress} waypoint'
                             : '${quest.waypointCount} waypoint',
                         backgroundColor: isLocked
-                            ? AppColors.slateDivider
-                            : AppColors.waypointPastel,
+                            ? context.dividerColor
+                            : (context.isDarkMode
+                                  ? AppColors.waypointText.withValues(
+                                      alpha: 0.18,
+                                    )
+                                  : AppColors.waypointPastel),
                         textColor: isLocked
-                            ? AppColors.slateTextLight
-                            : AppColors.waypointText,
+                            ? context.textMuted
+                            : (context.isDarkMode
+                                  ? const Color(0xFF7DD3FC)
+                                  : AppColors.waypointText),
                         fontSize: 9,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
@@ -875,18 +902,24 @@ class HubMisiView extends ConsumerWidget {
                       ViajaChip(
                         label: viewModel.formatDuration(quest.durationMinutes),
                         backgroundColor: isLocked
-                            ? AppColors.slateDivider
-                            : AppColors.durationPastel,
+                            ? context.dividerColor
+                            : (context.isDarkMode
+                                  ? AppColors.durationText.withValues(
+                                      alpha: 0.18,
+                                    )
+                                  : AppColors.durationPastel),
                         textColor: isLocked
-                            ? AppColors.slateTextLight
-                            : AppColors.durationText,
+                            ? context.textMuted
+                            : (context.isDarkMode
+                                  ? const Color(0xFFFCD34D)
+                                  : AppColors.durationText),
                         fontSize: 9,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 2,
                         ),
                       ),
-                      _buildDifficultyChip(quest.difficulty, isLocked),
+                      _buildDifficultyChip(context, quest.difficulty, isLocked),
                     ],
                   ),
                   if (showProgress) ...[
@@ -897,9 +930,9 @@ class HubMisiView extends ConsumerWidget {
                       child: LinearProgressIndicator(
                         value: quest.progressRatio,
                         minHeight: 3,
-                        backgroundColor: AppColors.slateDivider,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.brandBlue,
+                        backgroundColor: context.dividerColor,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          context.brandColor,
                         ),
                       ),
                     ),
@@ -908,10 +941,10 @@ class HubMisiView extends ConsumerWidget {
                   if (isLocked)
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.lock_outline_rounded,
                           size: 14,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -919,14 +952,14 @@ class HubMisiView extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextLight,
+                            color: context.textMuted,
                           ),
                         ),
                         const Spacer(),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
                           size: 18,
-                          color: AppColors.slateBorderLight,
+                          color: context.borderLight,
                         ),
                       ],
                     )
@@ -946,7 +979,7 @@ class HubMisiView extends ConsumerWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
+                                color: context.textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -955,13 +988,24 @@ class HubMisiView extends ConsumerWidget {
                         ] else
                           const Spacer(),
                         if (quest.badgeRarity != null) ...[
-                          Flexible(child: _buildRarityChip(quest.badgeRarity!)),
+                          Flexible(
+                            child: _buildRarityChip(
+                              context,
+                              quest.badgeRarity!,
+                            ),
+                          ),
                           const SizedBox(width: 4),
                         ],
                         ViajaChip(
                           label: '+${quest.xpReward} XP',
-                          backgroundColor: AppColors.rewardAmberPastel,
-                          textColor: AppColors.rewardAmberText,
+                          backgroundColor: context.isDarkMode
+                              ? AppColors.rewardAmberDark.withValues(
+                                  alpha: 0.18,
+                                )
+                              : AppColors.rewardAmberPastel,
+                          textColor: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText,
                           fontSize: 10,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
@@ -969,10 +1013,10 @@ class HubMisiView extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
                           size: 16,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                       ],
                     ),
@@ -985,12 +1029,16 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
-  Widget _buildDifficultyChip(MissionDifficulty difficulty, bool isLocked) {
+  Widget _buildDifficultyChip(
+    BuildContext context,
+    MissionDifficulty difficulty,
+    bool isLocked,
+  ) {
     if (isLocked) {
       return ViajaChip(
         label: 'Tantangan',
-        backgroundColor: AppColors.slateDivider,
-        textColor: AppColors.slateTextLight,
+        backgroundColor: context.dividerColor,
+        textColor: context.textMuted,
         fontSize: 9,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       );
@@ -999,61 +1047,89 @@ class HubMisiView extends ConsumerWidget {
       case MissionDifficulty.easy:
         return ViajaChip(
           label: 'Mudah',
-          backgroundColor: AppColors.difficultyEasyPastel,
-          textColor: AppColors.difficultyEasyText,
+          backgroundColor: context.isDarkMode
+              ? AppColors.successGreen.withValues(alpha: 0.16)
+              : AppColors.difficultyEasyPastel,
+          textColor: context.isDarkMode
+              ? const Color(0xFF4ADE80)
+              : AppColors.difficultyEasyText,
           fontSize: 9,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionDifficulty.medium:
         return ViajaChip(
           label: 'Sedang',
-          backgroundColor: AppColors.difficultyMediumPastel,
-          textColor: AppColors.difficultyMediumText,
+          backgroundColor: context.isDarkMode
+              ? AppColors.rewardAmberDark.withValues(alpha: 0.16)
+              : AppColors.difficultyMediumPastel,
+          textColor: context.isDarkMode
+              ? const Color(0xFFFBBF24)
+              : AppColors.difficultyMediumText,
           fontSize: 9,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionDifficulty.hard:
         return ViajaChip(
           label: 'Tantangan',
-          backgroundColor: AppColors.difficultyHardPastel,
-          textColor: AppColors.difficultyHardText,
+          backgroundColor: context.isDarkMode
+              ? AppColors.badgeRed.withValues(alpha: 0.16)
+              : AppColors.difficultyHardPastel,
+          textColor: context.isDarkMode
+              ? const Color(0xFFF87171)
+              : AppColors.difficultyHardText,
           fontSize: 9,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
     }
   }
 
-  Widget _buildRarityChip(MissionRarity rarity) {
+  Widget _buildRarityChip(BuildContext context, MissionRarity rarity) {
     switch (rarity) {
       case MissionRarity.common:
         return ViajaChip(
           label: 'Common',
-          backgroundColor: AppColors.rarityCommonPastel,
-          textColor: AppColors.rarityCommonText,
+          backgroundColor: context.isDarkMode
+              ? context.subtleBg
+              : AppColors.rarityCommonPastel,
+          textColor: context.isDarkMode
+              ? context.textSecondary
+              : AppColors.rarityCommonText,
           fontSize: 10,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionRarity.rare:
         return ViajaChip(
           label: 'Rare',
-          backgroundColor: AppColors.rarityRarePastel,
-          textColor: AppColors.rarityRareText,
+          backgroundColor: context.isDarkMode
+              ? const Color(0xFF38BDF8).withValues(alpha: 0.16)
+              : AppColors.rarityRarePastel,
+          textColor: context.isDarkMode
+              ? const Color(0xFF38BDF8)
+              : AppColors.rarityRareText,
           fontSize: 10,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionRarity.epic:
         return ViajaChip(
           label: 'Epic',
-          backgroundColor: AppColors.rarityEpicPastel,
-          textColor: AppColors.rarityEpicText,
+          backgroundColor: context.isDarkMode
+              ? AppColors.missionPurple.withValues(alpha: 0.18)
+              : AppColors.rarityEpicPastel,
+          textColor: context.isDarkMode
+              ? const Color(0xFFC084FC)
+              : AppColors.rarityEpicText,
           fontSize: 10,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionRarity.legendary:
         return ViajaChip(
           label: 'Legendary',
-          backgroundColor: AppColors.rarityLegendaryPastel,
-          textColor: AppColors.rarityLegendaryText,
+          backgroundColor: context.isDarkMode
+              ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+              : AppColors.rarityLegendaryPastel,
+          textColor: context.isDarkMode
+              ? const Color(0xFFFBBF24)
+              : AppColors.rarityLegendaryText,
           fontSize: 10,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
@@ -1073,12 +1149,12 @@ class HubMisiView extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
           Material(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               key: const ValueKey('hub-misi-history-card'),
@@ -1088,7 +1164,7 @@ class HubMisiView extends ConsumerWidget {
                 padding: const EdgeInsets.all(14.0),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.slateBorder),
+                  border: Border.all(color: context.borderColor),
                 ),
                 child: Row(
                   children: [
@@ -1096,13 +1172,17 @@ class HubMisiView extends ConsumerWidget {
                       MissionBadgeMedallion(
                         badge: latest.badge,
                         size: 44,
-                        ringColor: AppColors.successGreenPastel,
+                        ringColor: context.isDarkMode
+                            ? AppColors.successGreen.withValues(alpha: 0.16)
+                            : AppColors.successGreenPastel,
                       )
                     else
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.successGreenPastel,
+                          color: context.isDarkMode
+                              ? AppColors.successGreen.withValues(alpha: 0.16)
+                              : AppColors.successGreenPastel,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
@@ -1123,7 +1203,7 @@ class HubMisiView extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                           if (latest != null)
@@ -1133,7 +1213,9 @@ class HubMisiView extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.successGreenText,
+                                color: context.isDarkMode
+                                    ? const Color(0xFF4ADE80)
+                                    : AppColors.successGreenText,
                               ),
                             ),
                           Text(
@@ -1142,7 +1224,7 @@ class HubMisiView extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
                               fontSize: 10.5,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -1154,7 +1236,7 @@ class HubMisiView extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ),
                   ],

@@ -8,6 +8,7 @@ import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
+import 'package:viaja_app/core/routing/viaja_transitions.dart';
 import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_empty_view.dart';
@@ -268,28 +269,70 @@ class AppRouterController {
         return null;
       },
       routes: [
-        GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashView()),
+        GoRoute(
+          path: AppRoutes.splash,
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.fadeThrough(),
+            child: const SplashView(),
+          ),
+        ),
         GoRoute(
           path: AppRoutes.onboarding,
-          builder: (_, _) => const OnboardingView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.fadeThrough(),
+            child: const OnboardingView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.welcome,
-          builder: (_, _) => const WelcomeView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.fadeThrough(),
+            child: const WelcomeView(),
+          ),
         ),
-        GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginView()),
+        GoRoute(
+          path: AppRoutes.login,
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.fadeThrough(),
+            child: const LoginView(),
+          ),
+        ),
         GoRoute(
           path: AppRoutes.register,
-          builder: (_, _) => const RegisterView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.fadeThrough(),
+            child: const RegisterView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.verifyEmail,
-          builder: (_, state) =>
-              VerifyEmailView(email: state.uri.queryParameters['email'] ?? ''),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.forward(),
+            child: VerifyEmailView(
+              email: state.uri.queryParameters['email'] ?? '',
+            ),
+          ),
         ),
         GoRoute(
           path: AppRoutes.forgotPassword,
-          builder: (_, _) => const ForgotPasswordView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.forward(),
+            child: const ForgotPasswordView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.locationPermission,
@@ -414,7 +457,12 @@ class AppRouterController {
         ),
         GoRoute(
           path: AppRoutes.eventPrize,
-          builder: (_, _) => const EventPrizeView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.scaleFade(),
+            child: const EventPrizeView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.eventLeaderboard,
@@ -463,10 +511,23 @@ class AppRouterController {
             );
           },
         ),
-        GoRoute(path: AppRoutes.streak, builder: (_, _) => const StreakView()),
+        GoRoute(
+          path: AppRoutes.streak,
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.scaleFade(),
+            child: const StreakView(),
+          ),
+        ),
         GoRoute(
           path: AppRoutes.journey,
-          builder: (_, _) => const JourneyView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.scaleFade(),
+            child: const JourneyView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.missionHistory,
@@ -474,7 +535,12 @@ class AppRouterController {
         ),
         GoRoute(
           path: AppRoutes.badges,
-          builder: (_, _) => const BadgesListView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.scaleFade(),
+            child: const BadgesListView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.changePassword,
@@ -488,7 +554,15 @@ class AppRouterController {
           path: AppRoutes.search,
           builder: (_, _) => const SearchEntryView(),
         ),
-        GoRoute(path: AppRoutes.scanQr, builder: (_, _) => const ScanQrView()),
+        GoRoute(
+          path: AppRoutes.scanQr,
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.modalSlideUp(),
+            child: const ScanQrView(),
+          ),
+        ),
         GoRoute(
           path: AppRoutes.laporanMasalah,
           builder: (_, state) {
@@ -521,40 +595,55 @@ class AppRouterController {
         ),
         GoRoute(
           path: AppRoutes.feedCreate,
-          builder: (_, state) {
+          pageBuilder: (context, state) {
             final extra = state.extra;
             final args = extra is FeedCreatePostArgs
                 ? extra
                 : const FeedCreatePostArgs();
-            return FeedCreatePostView(
-              initialDestinationName: args.initialDestinationName,
-              initialLocation: args.initialLocation,
-              initialSpot: args.initialSpot,
-              initialImagePath: args.initialImagePath,
-              initialCaption: args.initialCaption,
-              initialMissionName: args.initialMissionName,
-              initialXp: args.initialXp,
-              initialBadge: args.initialBadge,
-              awardPostXp: args.awardPostXp,
-              missionServerId: args.missionServerId,
+            return buildViajaTransitionPage<void>(
+              context: context,
+              key: state.pageKey,
+              config: const ViajaTransitionConfig.modalSlideUp(),
+              child: FeedCreatePostView(
+                initialDestinationName: args.initialDestinationName,
+                initialLocation: args.initialLocation,
+                initialSpot: args.initialSpot,
+                initialImagePath: args.initialImagePath,
+                initialCaption: args.initialCaption,
+                initialMissionName: args.initialMissionName,
+                initialXp: args.initialXp,
+                initialBadge: args.initialBadge,
+                awardPostXp: args.awardPostXp,
+                missionServerId: args.missionServerId,
+              ),
             );
           },
         ),
         GoRoute(
           path: AppRoutes.feedAddStory,
-          builder: (_, _) => const FeedAddStoryView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.modalSlideUp(),
+            child: const FeedAddStoryView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.feedStory,
-          builder: (_, state) {
+          pageBuilder: (context, state) {
             final extra = state.extra;
             final args = extra is FeedStoryArgs ? extra : const FeedStoryArgs();
             final queryIndex = int.tryParse(
               state.uri.queryParameters['index'] ?? '',
             );
-            return FeedStoryView(
-              initialIndex: queryIndex ?? args.initialIndex,
-              stories: args.stories,
+            return buildViajaTransitionPage<void>(
+              context: context,
+              key: state.pageKey,
+              config: const ViajaTransitionConfig.scaleFade(),
+              child: FeedStoryView(
+                initialIndex: queryIndex ?? args.initialIndex,
+                stories: args.stories,
+              ),
             );
           },
         ),
@@ -600,7 +689,12 @@ class AppRouterController {
         ),
         GoRoute(
           path: AppRoutes.explorationMissionCompleted,
-          builder: (_, _) => const ExplorationMissionCompletedView(),
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.scaleFade(),
+            child: const ExplorationMissionCompletedView(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.explorationPhotoGallery,
@@ -613,8 +707,13 @@ class AppRouterController {
         ),
         GoRoute(
           path: AppRoutes.eventScanner,
-          builder: (_, state) => EventScannerView(
-            locationId: state.uri.queryParameters['locationId'] ?? '',
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.modalSlideUp(),
+            child: EventScannerView(
+              locationId: state.uri.queryParameters['locationId'] ?? '',
+            ),
           ),
         ),
         GoRoute(
@@ -648,8 +747,13 @@ class AppRouterController {
         ),
         GoRoute(
           path: AppRoutes.writeReview,
-          builder: (_, state) => WriteReviewView(
-            destinationId: state.uri.queryParameters['destinationId'] ?? '',
+          pageBuilder: (context, state) => buildViajaTransitionPage<void>(
+            context: context,
+            key: state.pageKey,
+            config: const ViajaTransitionConfig.modalSlideUp(),
+            child: WriteReviewView(
+              destinationId: state.uri.queryParameters['destinationId'] ?? '',
+            ),
           ),
         ),
         GoRoute(

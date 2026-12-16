@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
@@ -68,12 +71,18 @@ class SuccessDialog extends StatelessWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppColors.coastalSkyBorder),
+            border: Border.all(
+              color: context.isDarkMode
+                  ? context.borderColor
+                  : AppColors.coastalSkyBorder,
+            ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.slateTextDark.withValues(alpha: 0.22),
+                color: AppColors.slateTextDark.withValues(
+                  alpha: context.isDarkMode ? 0.45 : 0.22,
+                ),
                 blurRadius: 40,
                 offset: const Offset(0, 18),
               ),
@@ -88,11 +97,16 @@ class SuccessDialog extends StatelessWidget {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [AppColors.coastalSkyLight, AppColors.cardWhite],
+                        colors: context.isDarkMode
+                            ? [
+                                const Color(0xFF0E2942),
+                                context.cardBg,
+                              ]
+                            : [AppColors.coastalSkyLight, AppColors.cardWhite],
                       ),
                     ),
                     child: Column(
@@ -102,7 +116,9 @@ class SuccessDialog extends StatelessWidget {
                           height: 68,
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: AppColors.cardWhite,
+                            color: context.isDarkMode
+                                ? context.subtleBg
+                                : AppColors.cardWhite,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
@@ -114,9 +130,15 @@ class SuccessDialog extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: const FittedBox(
-                            fit: BoxFit.contain,
-                            child: StatusDialogLogo(),
+                          child: const ViajaLottie(
+                            asset: ViajaLottieAssets.successCheck,
+                            width: 72,
+                            height: 72,
+                            repeat: false,
+                            fallback: FittedBox(
+                              fit: BoxFit.contain,
+                              child: StatusDialogLogo(),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -169,7 +191,7 @@ class SuccessDialog extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -178,7 +200,7 @@ class SuccessDialog extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: GoogleFonts.poppins(
                             fontSize: 13,
-                            color: AppColors.streakBodyText,
+                            color: context.textSecondary,
                             height: 1.45,
                           ),
                         ),

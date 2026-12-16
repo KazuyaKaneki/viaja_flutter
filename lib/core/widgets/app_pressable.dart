@@ -13,6 +13,7 @@ class AppPressable extends StatefulWidget {
   final double pressedScale;
   final bool enabled;
   final bool haptic;
+  final Curve releaseCurve;
 
   const AppPressable({
     super.key,
@@ -20,6 +21,7 @@ class AppPressable extends StatefulWidget {
     this.pressedScale = AppMotion.pressScale,
     this.enabled = true,
     this.haptic = false,
+    this.releaseCurve = AppMotion.springOut,
   });
 
   @override
@@ -75,7 +77,7 @@ class _AppPressableState extends State<AppPressable> {
       child: AnimatedScale(
         scale: activeScale,
         duration: AppMotion.pressDuration,
-        curve: AppMotion.easeOut,
+        curve: _pressed ? AppMotion.easeOut : widget.releaseCurve,
         child: widget.child,
       ),
     );

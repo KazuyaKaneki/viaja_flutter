@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 
@@ -63,7 +64,7 @@ class ProfileHeaderWidget extends StatelessWidget {
                       height: 140,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.cardWhite,
+                        color: context.cardBg,
                         border: Border.all(
                           color: AppColors.brandBlue,
                           width: 4,
@@ -91,7 +92,7 @@ class ProfileHeaderWidget extends StatelessWidget {
                             color: AppColors.rewardAmberDark,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.cardWhite,
+                              color: context.cardBg,
                               width: 3,
                             ),
                             boxShadow: const [
@@ -121,7 +122,7 @@ class ProfileHeaderWidget extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 2),
@@ -130,7 +131,7 @@ class ProfileHeaderWidget extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w400,
-            color: AppColors.slateTextMuted,
+            color: context.textSecondary,
           ),
         ),
         const SizedBox(height: 8),
@@ -142,7 +143,7 @@ class ProfileHeaderWidget extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w400,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
               height: 1.4,
             ),
           ),
@@ -156,17 +157,25 @@ class ProfileHeaderWidget extends StatelessWidget {
               height: 26,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: AppColors.brandBluePastel,
+                color: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.brandBluePastel),
+                border: Border.all(
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.35)
+                      : AppColors.brandBluePastel,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.explore,
                     size: 12,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                   const SizedBox(width: 5),
                   Text(
@@ -174,7 +183,9 @@ class ProfileHeaderWidget extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.brandBlueDark,
+                      color: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark,
                     ),
                   ),
                 ],

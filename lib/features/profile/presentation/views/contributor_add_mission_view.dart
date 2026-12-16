@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
+import 'package:viaja_app/core/widgets/searchable_selector.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
@@ -371,26 +373,60 @@ class _ContributorAddMissionViewState
         const SizedBox(height: 6),
         KeyedSubtree(
           key: _destinationKey,
-          child: DropdownButtonFormField<int>(
-            key: ValueKey(
+          child: SearchableSelectorField<int>(
+            fieldKey: ValueKey(
               'mission-destination-field-${options.length}-${hasSelected ? _destinationId : 'none'}',
             ),
-            initialValue: hasSelected ? _destinationId : null,
-            isExpanded: true,
+            value: hasSelected ? _destinationId : null,
+            selectedOption: destination == null
+                ? null
+                : SearchableSelectorOption<int>(
+                    value: destination.id,
+                    label: destination.name,
+                    subtitle: destination.region.isEmpty
+                        ? null
+                        : destination.region,
+                    icon: Icons.place_outlined,
+                  ),
+            title: 'Pilih Destinasi Misi',
+            sheetSubtitle: 'Cari destinasi berdasarkan nama atau wilayah',
+            placeholder: destination?.name ?? 'Pilih destinasi',
+            searchHint: 'Cari nama destinasi atau wilayah…',
+            emptyMessage: 'Destinasi tidak ditemukan',
+            headerIcon: Icons.place_rounded,
             decoration: contributorInputDecoration(
-              destination?.name ?? 'Pilih destinasi',
+              'Pilih destinasi',
+              context: context,
             ),
             validator: (value) => value == null ? 'Pilih destinasi misi.' : null,
-            items: [
+            loadPage: (query, page) async {
+              final res = await ref
+                  .read(contributorRepositoryProvider)
+                  .fetchDestinationOptionsPage(
+                    search: query,
+                    page: page,
+                    perPage: 10,
+                  );
+              return SearchableSelectorPage<int>(
+                items: [
+                  for (final option in res.items)
+                    SearchableSelectorOption<int>(
+                      value: option.id,
+                      label: option.name,
+                      subtitle: option.region.isEmpty ? null : option.region,
+                      icon: Icons.place_outlined,
+                    ),
+                ],
+                hasMore: res.hasMore,
+              );
+            },
+            options: [
               for (final option in options)
-                DropdownMenuItem(
+                SearchableSelectorOption<int>(
                   value: option.id,
-                  child: Text(
-                    option.region.isEmpty
-                        ? option.name
-                        : '${option.name} · ${option.region}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  label: option.name,
+                  subtitle: option.region.isEmpty ? null : option.region,
+                  icon: Icons.place_outlined,
                 ),
             ],
             onChanged: (value) => setState(() => _destinationId = value),
@@ -460,7 +496,7 @@ class _ContributorAddMissionViewState
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.pageBackground,
+          color: context.subtleBg,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -493,6 +529,7 @@ class _ContributorAddMissionViewState
             controller: step.title,
             decoration: contributorInputDecoration(
               'Judul, mis. Gerbang Utama Waduk',
+              context: context,
             ),
             validator: requiredField('Judul langkah'),
           ),
@@ -502,6 +539,7 @@ class _ContributorAddMissionViewState
             maxLines: 2,
             decoration: contributorInputDecoration(
               'Apa yang dilakukan di titik ini (opsional)',
+              context: context,
             ),
           ),
           const SizedBox(height: 8),
@@ -540,7 +578,7 @@ class _ContributorAddMissionViewState
                   : '${km.toStringAsFixed(2)} km dari ${destination!.name}',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
               ),
             ),
           Text(
@@ -559,6 +597,7 @@ class _ContributorAddMissionViewState
             controller: step.location,
             decoration: contributorInputDecoration(
               'Patokan lokasi, mis. Sebelah loket tiket',
+              context: context,
             ),
           ),
           const SizedBox(height: 8),
@@ -566,6 +605,7 @@ class _ContributorAddMissionViewState
             controller: step.targetHint,
             decoration: contributorInputDecoration(
               'Petunjuk untuk penjelajah (opsional)',
+              context: context,
             ),
           ),
           const SizedBox(height: 8),
@@ -579,15 +619,17 @@ class _ContributorAddMissionViewState
                     vertical: 11,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.brandBluePastel.withValues(alpha: 0.45),
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.14)
+                        : AppColors.brandBluePastel.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.my_location_rounded,
                         size: 16,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -596,7 +638,9 @@ class _ContributorAddMissionViewState
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlueDark,
+                            color: context.isDarkMode
+                                ? context.brandColor
+                                : AppColors.brandBlueDark,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -613,8 +657,10 @@ class _ContributorAddMissionViewState
                   controller: step.xp,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: contributorInputDecoration('XP')
-                      .copyWith(suffixText: 'XP'),
+                  decoration: contributorInputDecoration(
+                    'XP',
+                    context: context,
+                  ).copyWith(suffixText: 'XP'),
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
                     final xp = int.tryParse((value ?? '').trim());

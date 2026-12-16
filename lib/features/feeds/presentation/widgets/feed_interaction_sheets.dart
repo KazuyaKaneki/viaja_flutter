@@ -18,6 +18,7 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_prof
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -298,7 +299,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
           return AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             decoration: BoxDecoration(
-              color: AppColors.pageBackground,
+              color: context.pageBg,
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(_isFullScreen ? 0 : 28),
               ),
@@ -314,10 +315,10 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
             child: Column(
               children: [
                 Container(
-                  decoration: const BoxDecoration(
-                    color: AppColors.cardWhite,
+                  decoration: BoxDecoration(
+                    color: context.cardBg,
                     border: Border(
-                      bottom: BorderSide(color: AppColors.slateDivider),
+                      bottom: BorderSide(color: context.dividerColor),
                     ),
                   ),
                   child: Column(
@@ -337,14 +338,14 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                     style: GoogleFonts.poppins(
                                       fontSize: 17.5,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.navyDarkText,
+                                      color: context.textPrimary,
                                     ),
                                   ),
                                   Text(
                                     'Diskusi Postingan',
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
-                                      color: AppColors.slateTextMuted,
+                                      color: context.textMuted,
                                     ),
                                   ),
                                 ],
@@ -424,7 +425,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                   'Jadilah yang pertama berkomentar',
                                   style: GoogleFonts.poppins(
                                     fontSize: 13,
-                                    color: AppColors.slateTextMuted,
+                                    color: context.textMuted,
                                   ),
                                 ),
                               ),
@@ -495,10 +496,10 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                   ),
                 ),
                 Container(
-                  decoration: const BoxDecoration(
-                    color: AppColors.cardWhite,
+                  decoration: BoxDecoration(
+                    color: context.cardBg,
                     border: Border(
-                      top: BorderSide(color: AppColors.slateDivider),
+                      top: BorderSide(color: context.dividerColor),
                     ),
                   ),
                   child: SafeArea(
@@ -512,15 +513,17 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                               horizontal: 16,
                               vertical: 6,
                             ),
-                            color: AppColors.brandBluePastel.withValues(
-                              alpha: 0.5,
-                            ),
+                            color: context.isDarkMode
+                                ? AppColors.brandBlue.withValues(alpha: 0.16)
+                                : AppColors.brandBluePastel.withValues(
+                                    alpha: 0.5,
+                                  ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.reply_rounded,
                                   size: 16,
-                                  color: AppColors.brandBlue,
+                                  color: context.brandColor,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
@@ -529,7 +532,9 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.brandBlueDark,
+                                      color: context.isDarkMode
+                                          ? context.brandColor
+                                          : AppColors.brandBlueDark,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -538,12 +543,12 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                 GestureDetector(
                                   onTap: _cancelReply,
                                   behavior: HitTestBehavior.opaque,
-                                  child: const Padding(
-                                    padding: EdgeInsets.all(4),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
                                     child: Icon(
                                       Icons.close_rounded,
                                       size: 16,
-                                      color: AppColors.slateTextMuted,
+                                      color: context.textMuted,
                                     ),
                                   ),
                                 ),
@@ -570,7 +575,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                     horizontal: 16,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.pageBackground,
+                                    color: context.pageBg,
                                     borderRadius: BorderRadius.circular(22),
                                   ),
                                   alignment: Alignment.centerLeft,
@@ -581,7 +586,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                     onSubmitted: _submitComment,
                                     style: GoogleFonts.poppins(
                                       fontSize: 13,
-                                      color: AppColors.navyDarkText,
+                                      color: context.textPrimary,
                                     ),
                                     decoration: InputDecoration(
                                       hintText: _replyingToComment != null
@@ -589,8 +594,9 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                           : 'Tulis komentar atau tips...',
                                       hintStyle: GoogleFonts.poppins(
                                         fontSize: 13,
-                                        color: AppColors.slateTextMuted,
+                                        color: context.textMuted,
                                       ),
+                                      filled: false,
                                       border: InputBorder.none,
                                       isCollapsed: true,
                                     ),
@@ -665,21 +671,21 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     showViajaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: ctx.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Hapus Komentar?',
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.navyDarkText,
+            color: ctx.textPrimary,
           ),
         ),
         content: Text(
           'Apakah kamu yakin ingin menghapus komentar ini?',
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextDark,
+            color: ctx.textSecondary,
           ),
         ),
         actions: [
@@ -690,7 +696,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextMuted,
+                color: ctx.textMuted,
               ),
             ),
           ),
@@ -740,7 +746,7 @@ class _CommentPostPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -780,7 +786,7 @@ class _CommentPostPreview extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.navyDarkText,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -788,8 +794,12 @@ class _CommentPostPreview extends StatelessWidget {
                     const SizedBox(width: 5),
                     ViajaChip(
                       label: post.level,
-                      backgroundColor: AppColors.brandBluePastel,
-                      textColor: AppColors.brandBlueDark,
+                      backgroundColor: context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
+                      textColor: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark,
                       fontSize: 9,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -805,7 +815,7 @@ class _CommentPostPreview extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMedium,
+                    color: context.textSecondary,
                   ),
                 ),
               ],
@@ -841,7 +851,7 @@ class _PopupHandle extends StatelessWidget {
         width: 36,
         height: 4,
         decoration: BoxDecoration(
-          color: AppColors.slateBorderLight,
+          color: context.borderLight,
           borderRadius: BorderRadius.circular(4),
         ),
       ),
@@ -888,10 +898,18 @@ class _CommentRow extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(
-              color: isOwner ? const Color(0xFFF0F7FF) : AppColors.cardWhite,
+              color: isOwner
+                  ? (context.isDarkMode
+                      ? AppColors.brandBlue.withValues(alpha: 0.10)
+                      : const Color(0xFFF0F7FF))
+                  : context.cardBg,
               borderRadius: BorderRadius.circular(16),
               border: isOwner
-                  ? Border.all(color: AppColors.brandBluePastel)
+                  ? Border.all(
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.35)
+                          : AppColors.brandBluePastel,
+                    )
                   : null,
               boxShadow: [
                 BoxShadow(
@@ -921,7 +939,7 @@ class _CommentRow extends StatelessWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.navyDarkText,
+                                  color: context.textPrimary,
                                 ),
                               ),
                             ),
@@ -930,8 +948,12 @@ class _CommentRow extends StatelessWidget {
                             const SizedBox(width: 5),
                             ViajaChip(
                               label: comment.level!,
-                              backgroundColor: AppColors.brandBluePastel,
-                              textColor: AppColors.brandBlueDark,
+                              backgroundColor: context.isDarkMode
+                                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel,
+                              textColor: context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.brandBlueDark,
                               fontSize: 9,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
@@ -943,8 +965,12 @@ class _CommentRow extends StatelessWidget {
                             const SizedBox(width: 5),
                             ViajaChip(
                               label: 'Pemilik',
-                              backgroundColor: AppColors.navyDarkText,
-                              textColor: AppColors.cardWhite,
+                              backgroundColor: context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.navyDarkText,
+                              textColor: context.isDarkMode
+                                  ? const Color(0xFF082F49)
+                                  : AppColors.cardWhite,
                               fontSize: 8,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
@@ -960,7 +986,7 @@ class _CommentRow extends StatelessWidget {
                       comment.timeAgo,
                       style: GoogleFonts.poppins(
                         fontSize: 10.5,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -979,7 +1005,7 @@ class _CommentRow extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                           ),
                         ),
@@ -995,12 +1021,12 @@ class _CommentRow extends StatelessWidget {
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           onTap: onDelete,
-                          child: const Padding(
-                            padding: EdgeInsets.all(4),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
                             child: Icon(
                               Icons.delete_outline_rounded,
                               size: 15,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ),
@@ -1014,7 +1040,7 @@ class _CommentRow extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     height: 1.4,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ],
@@ -1049,7 +1075,9 @@ class _StampPicker extends ConsumerWidget {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: AppColors.socialPinkPastel,
+          color: context.isDarkMode
+              ? AppColors.socialPink.withValues(alpha: 0.16)
+              : AppColors.socialPinkPastel,
           shape: BoxShape.circle,
           border: Border.all(
             color: AppColors.socialPink.withValues(alpha: 0.35),
@@ -1148,10 +1176,10 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        boxShadow: const [
           BoxShadow(
             color: AppColors.shadowMedium,
             blurRadius: 20,
@@ -1179,7 +1207,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.navyDarkText,
+                            color: context.textPrimary,
                           ),
                         ),
                         Text.rich(
@@ -1187,14 +1215,14 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                             text: 'Postingan oleh ',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                             children: [
                               TextSpan(
                                 text: widget.post.author,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.navyDarkText,
+                                  color: context.textPrimary,
                                 ),
                               ),
                             ],
@@ -1226,8 +1254,8 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     child: _ShareOption(
                       icon: Icons.link_rounded,
                       label: 'Salin Tautan',
-                      backgroundColor: AppColors.pageBackgroundAlt,
-                      iconColor: AppColors.slateTextDark,
+                      backgroundColor: context.subtleBg,
+                      iconColor: context.textPrimary,
                       onTap: () {
                         Clipboard.setData(ClipboardData(text: _postLink));
                         ref
@@ -1247,8 +1275,8 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     child: _ShareOption(
                       icon: Icons.download_rounded,
                       label: _isSavingPhoto ? 'Menyimpan...' : 'Unduh Foto',
-                      backgroundColor: AppColors.pageBackgroundAlt,
-                      iconColor: AppColors.slateTextDark,
+                      backgroundColor: context.subtleBg,
+                      iconColor: context.textPrimary,
                       onTap: _isSavingPhoto
                           ? () {}
                           : () => _downloadPhoto(context),
@@ -1373,7 +1401,7 @@ class _ShareOption extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ],
@@ -1395,7 +1423,7 @@ class _ShareSectionLabel extends StatelessWidget {
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.4,
-        color: AppColors.slateTextLight,
+        color: context.textMuted,
       ),
     );
   }

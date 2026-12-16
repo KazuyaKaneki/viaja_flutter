@@ -7,6 +7,7 @@ import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
@@ -143,7 +144,7 @@ class _ExplorationWaypointVerificationViewState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       body: Column(
         children: [
           _buildHeader(context),
@@ -273,7 +274,7 @@ class _ExplorationWaypointVerificationViewState
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
             fontSize: 11,
-            color: AppColors.slateTextMuted,
+            color: context.textMuted,
           ),
         ),
       ],
@@ -288,10 +289,10 @@ class _ExplorationWaypointVerificationViewState
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.photo_camera_outlined,
                 size: 20,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -300,7 +301,7 @@ class _ExplorationWaypointVerificationViewState
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -315,7 +316,9 @@ class _ExplorationWaypointVerificationViewState
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppColors.brandBlueDark,
+              color: context.isDarkMode
+                  ? context.brandColor
+                  : AppColors.brandBlueDark,
             ),
           ),
           const SizedBox(height: 6),
@@ -323,7 +326,7 @@ class _ExplorationWaypointVerificationViewState
             'Pastikan objek terlihat utuh, tidak gelap, dan menjadi fokus foto.',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           if (references.isNotEmpty) ...[
@@ -333,7 +336,7 @@ class _ExplorationWaypointVerificationViewState
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 6),
@@ -355,10 +358,10 @@ class _ExplorationWaypointVerificationViewState
                     fallback: Container(
                       width: 96,
                       height: 72,
-                      color: AppColors.slateBorder,
-                      child: const Icon(
+                      color: context.subtleBg,
+                      child: Icon(
                         Icons.image_not_supported_outlined,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -382,21 +385,21 @@ class _ExplorationWaypointVerificationViewState
           children: [
             if (photo == null)
               Container(
-                color: AppColors.slateBorder,
+                color: context.subtleBg,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.add_a_photo_outlined,
                       size: 40,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Belum ada foto',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -454,16 +457,20 @@ class _ExplorationWaypointVerificationViewState
   Widget _buildCameraPermissionBanner(String message) {
     return _Card(
       key: const ValueKey('camera-permission-error'),
-      color: AppColors.rewardAmberPastel,
+      color: context.isDarkMode
+          ? AppColors.rewardAmber.withValues(alpha: 0.14)
+          : AppColors.rewardAmberPastel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.no_photography_outlined,
-                color: AppColors.rewardAmberDark,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -473,7 +480,9 @@ class _ExplorationWaypointVerificationViewState
                   style: GoogleFonts.poppins(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.rewardAmberText,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber
+                        : AppColors.rewardAmberText,
                   ),
                 ),
               ),
@@ -507,7 +516,9 @@ class _ExplorationWaypointVerificationViewState
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.brandBlueDark,
+                color: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.brandBlueDark,
               ),
             ),
           ),
@@ -521,7 +532,9 @@ class _ExplorationWaypointVerificationViewState
       final confidence = result.confidence;
       return _Card(
         key: const ValueKey('photo-result-approved'),
-        color: AppColors.successGreenPastel,
+        color: context.isDarkMode
+            ? AppColors.successGreen.withValues(alpha: 0.14)
+            : AppColors.successGreenPastel,
         child: Column(
           children: [
             const Icon(
@@ -535,7 +548,7 @@ class _ExplorationWaypointVerificationViewState
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -544,7 +557,9 @@ class _ExplorationWaypointVerificationViewState
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 13,
-                color: AppColors.successGreenText,
+                color: context.isDarkMode
+                    ? const Color(0xFF4ADE80)
+                    : AppColors.successGreenText,
               ),
             ),
             if (confidence != null) ...[
@@ -554,7 +569,9 @@ class _ExplorationWaypointVerificationViewState
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.successGreenDark,
+                  color: context.isDarkMode
+                      ? const Color(0xFF4ADE80)
+                      : AppColors.successGreenDark,
                 ),
               ),
             ],
@@ -576,7 +593,9 @@ class _ExplorationWaypointVerificationViewState
     final attemptsLeft = result.attemptsLeft;
     return _Card(
       key: ValueKey('photo-result-${result.status.name}'),
-      color: AppColors.rewardAmberPastel,
+      color: context.isDarkMode
+          ? AppColors.rewardAmber.withValues(alpha: 0.14)
+          : AppColors.rewardAmberPastel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -586,7 +605,9 @@ class _ExplorationWaypointVerificationViewState
                 isRejected
                     ? Icons.image_search_rounded
                     : Icons.cloud_off_rounded,
-                color: AppColors.rewardAmberDark,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -599,7 +620,7 @@ class _ExplorationWaypointVerificationViewState
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -611,7 +632,9 @@ class _ExplorationWaypointVerificationViewState
             key: const ValueKey('photo-result-reason'),
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.rewardAmberText,
+              color: context.isDarkMode
+                  ? AppColors.rewardAmber
+                  : AppColors.rewardAmberText,
             ),
           ),
           if (attemptsLeft != null) ...[
@@ -620,7 +643,7 @@ class _ExplorationWaypointVerificationViewState
               'Sisa percobaan jam ini: $attemptsLeft',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -659,7 +682,7 @@ class _ExplorationWaypointVerificationViewState
                 _waypoint.isGpsOnly
                     ? Icons.my_location_rounded
                     : Icons.pin_outlined,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -670,7 +693,7 @@ class _ExplorationWaypointVerificationViewState
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -684,7 +707,7 @@ class _ExplorationWaypointVerificationViewState
                 : _waypoint.targetSubtitle,
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           if (_checkInError != null) ...[
@@ -737,19 +760,27 @@ class _ExplorationWaypointVerificationViewState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.rewardAmberPastel,
+        color: context.isDarkMode
+            ? AppColors.rewardAmber.withValues(alpha: 0.14)
+            : AppColors.rewardAmberPastel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.rewardAmberBorder),
+        border: Border.all(
+          color: context.isDarkMode
+              ? AppColors.rewardAmber.withValues(alpha: 0.35)
+              : AppColors.rewardAmberBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.bug_report_rounded,
                 size: 16,
-                color: AppColors.rewardAmberDark,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -758,7 +789,9 @@ class _ExplorationWaypointVerificationViewState
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.rewardAmberText,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber
+                        : AppColors.rewardAmberText,
                   ),
                 ),
               ),
@@ -769,7 +802,9 @@ class _ExplorationWaypointVerificationViewState
             subtitle,
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.rewardAmberText,
+              color: context.isDarkMode
+                  ? AppColors.rewardAmber
+                  : AppColors.rewardAmberText,
             ),
           ),
           const SizedBox(height: 8),
@@ -777,9 +812,13 @@ class _ExplorationWaypointVerificationViewState
             key: buttonKey,
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.navyDarkText,
-              backgroundColor: AppColors.cardWhite,
-              side: const BorderSide(color: AppColors.rewardAmberDark),
+              foregroundColor: context.textPrimary,
+              backgroundColor: context.cardBg,
+              side: BorderSide(
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
+              ),
             ),
             icon: const Icon(Icons.fast_forward_rounded, size: 18),
             label: Text(
@@ -886,7 +925,7 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
         style: GoogleFonts.poppins(
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          color: AppColors.slateTextDark,
+          color: context.textPrimary,
         ),
       ),
       content: ConstrainedBox(
@@ -901,7 +940,7 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
                 'Waypoint #${widget.waypointNumber}.',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -939,12 +978,12 @@ class _ManualCodeDialogState extends State<_ManualCodeDialog> {
 
 class _Card extends StatelessWidget {
   final Widget child;
-  final Color color;
+  final Color? color;
 
   const _Card({
     super.key,
     required this.child,
-    this.color = AppColors.cardWhite,
+    this.color,
   });
 
   @override
@@ -953,9 +992,9 @@ class _Card extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color,
+        color: color ?? context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,

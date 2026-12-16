@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_header_widget.dart';
@@ -166,14 +167,20 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.coastalSkyLight,
+                color: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.coastalSkyLight,
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: AppColors.coastalSkyBorder),
+                border: Border.all(
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.35)
+                      : AppColors.coastalSkyBorder,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.key_rounded,
                 size: 24,
-                color: AppColors.coastalSkyDeep,
+                color: context.brandColor,
               ),
             ),
             const SizedBox(width: 12),
@@ -186,7 +193,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                     style: GoogleFonts.poppins(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                       height: 1.2,
                     ),
                   ),
@@ -196,7 +203,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.streakBodyText,
+                      color: context.textSecondary,
                     ),
                   ),
                 ],
@@ -248,7 +255,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 6),
@@ -257,7 +264,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
             fontSize: 12.5,
-            color: AppColors.streakBodyText,
+            color: context.textSecondary,
             height: 1.45,
           ),
         ),
@@ -301,7 +308,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.streakBodyText,
+                    color: context.textSecondary,
                   ),
                 )
               : Material(
@@ -319,7 +326,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.coastalSkyDeep,
+                          color: context.brandColor,
                         ),
                       ),
                     ),
@@ -341,7 +348,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           style: GoogleFonts.poppins(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 4),
@@ -349,7 +356,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           'Gunakan kombinasi yang kuat untuk menjaga akun petualanganmu.',
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: AppColors.streakBodyText,
+            color: context.textSecondary,
             height: 1.45,
           ),
         ),
@@ -434,7 +441,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
               'Ingat kata sandi?',
               style: GoogleFonts.poppins(
                 fontSize: 13,
-                color: AppColors.streakBodyText,
+                color: context.textSecondary,
               ),
             ),
             Material(
@@ -452,7 +459,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.coastalSkyDeep,
+                      color: context.brandColor,
                     ),
                   ),
                 ),

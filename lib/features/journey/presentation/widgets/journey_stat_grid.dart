@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_state.dart';
 
@@ -11,20 +12,25 @@ class JourneyStatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.coastalSkyBorder),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? context.borderColor : AppColors.coastalSkyBorder,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.streakPrimaryBlue.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Row(
         children: [
@@ -40,7 +46,7 @@ class JourneyStatGrid extends StatelessWidget {
               label: 'Destinasi',
             ),
           ),
-          _divider(),
+          _divider(context),
           Expanded(
             child: _MetricCell(
               key: const ValueKey('journey-stat-provinces'),
@@ -51,7 +57,7 @@ class JourneyStatGrid extends StatelessWidget {
               label: 'Provinsi',
             ),
           ),
-          _divider(),
+          _divider(context),
           Expanded(
             child: _MetricCell(
               key: const ValueKey('journey-stat-checkins'),
@@ -62,7 +68,7 @@ class JourneyStatGrid extends StatelessWidget {
               label: 'Check-in',
             ),
           ),
-          _divider(),
+          _divider(context),
           Expanded(
             child: _MetricCell(
               key: const ValueKey('journey-stat-missions'),
@@ -80,8 +86,8 @@ class JourneyStatGrid extends StatelessWidget {
     );
   }
 
-  Widget _divider() {
-    return Container(width: 1, height: 42, color: AppColors.slateBorder);
+  Widget _divider(BuildContext context) {
+    return Container(width: 1, height: 42, color: context.borderColor);
   }
 }
 
@@ -112,7 +118,9 @@ class _MetricCell extends StatelessWidget {
             width: 26,
             height: 26,
             decoration: BoxDecoration(
-              color: tileColor,
+              color: context.isDarkMode
+                  ? iconColor.withValues(alpha: 0.16)
+                  : tileColor,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(icon, size: 15, color: iconColor),
@@ -126,7 +134,7 @@ class _MetricCell extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
                 height: 1.2,
               ),
             ),
@@ -140,7 +148,7 @@ class _MetricCell extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
               height: 1.2,
             ),
           ),

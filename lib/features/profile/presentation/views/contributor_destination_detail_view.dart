@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -174,7 +175,7 @@ class _ContributorDestinationDetailViewState
                         style: GoogleFonts.poppins(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                           height: 1.25,
                         ),
                       ),
@@ -183,7 +184,7 @@ class _ContributorDestinationDetailViewState
                         '${entry.region} · $categoryName',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: AppColors.slateTextMuted,
+                          color: context.textSecondary,
                         ),
                       ),
                       if (address.isNotEmpty) ...[
@@ -192,7 +193,7 @@ class _ContributorDestinationDetailViewState
                           address,
                           style: GoogleFonts.poppins(
                             fontSize: 12,
-                            color: AppColors.slateTextMuted,
+                            color: context.textSecondary,
                           ),
                         ),
                       ],
@@ -206,7 +207,9 @@ class _ContributorDestinationDetailViewState
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                        : AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -214,7 +217,9 @@ class _ContributorDestinationDetailViewState
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.rewardAmberText,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberText,
                     ),
                   ),
                 ),
@@ -252,9 +257,15 @@ class _ContributorDestinationDetailViewState
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F9FF),
+                color: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.12)
+                    : const Color(0xFFF0F9FF),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFBAE6FD)),
+                border: Border.all(
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.35)
+                      : const Color(0xFFBAE6FD),
+                ),
               ),
               child: Row(
                 children: [
@@ -262,13 +273,13 @@ class _ContributorDestinationDetailViewState
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.my_location_rounded,
                       size: 20,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -281,7 +292,7 @@ class _ContributorDestinationDetailViewState
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -293,7 +304,7 @@ class _ContributorDestinationDetailViewState
                           ].join(' · '),
                           style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: AppColors.slateTextMedium,
+                            color: context.textSecondary,
                           ),
                         ),
                       ],
@@ -305,16 +316,22 @@ class _ContributorDestinationDetailViewState
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0xFFBAE6FD)),
+                      border: Border.all(
+                        color: context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.35)
+                            : const Color(0xFFBAE6FD),
+                      ),
                     ),
                     child: Text(
                       'Radius $radiusM m',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.brandBlueDark,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark,
                       ),
                     ),
                   ),
@@ -327,7 +344,7 @@ class _ContributorDestinationDetailViewState
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -337,7 +354,7 @@ class _ContributorDestinationDetailViewState
                   : 'Belum ada deskripsi yang ditulis untuk destinasi ini.',
               style: GoogleFonts.poppins(
                 fontSize: 13,
-                color: AppColors.slateTextMedium,
+                color: context.textSecondary,
                 height: 1.55,
               ),
             ),
@@ -365,7 +382,7 @@ class _ContributorDestinationDetailViewState
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -394,8 +411,10 @@ class _ContributorDestinationDetailViewState
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: entry.status.isPending
-                    ? AppColors.rewardAmberPastel
-                    : AppColors.slateDivider,
+                    ? (context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                          : AppColors.rewardAmberPastel)
+                    : context.subtleBg,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -407,8 +426,10 @@ class _ContributorDestinationDetailViewState
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   color: entry.status.isPending
-                      ? AppColors.rewardAmberText
-                      : AppColors.slateTextMuted,
+                      ? (context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberText)
+                      : context.textSecondary,
                 ),
               ),
             ),
@@ -429,8 +450,8 @@ class _ContributorDestinationDetailViewState
           child: OutlinedButton(
             onPressed: _isBusy ? null : () => _withdraw(entry),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.slateTextDark,
-              side: const BorderSide(color: AppColors.slateBorderLight),
+              foregroundColor: context.textPrimary,
+              side: BorderSide(color: context.borderLight),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -455,8 +476,8 @@ class _ContributorDestinationDetailViewState
                   key: const ValueKey('detail-withdraw-button'),
                   onPressed: _isBusy ? null : () => _withdraw(entry),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.slateTextDark,
-                    side: const BorderSide(color: AppColors.slateBorderLight),
+                    foregroundColor: context.textPrimary,
+                    side: BorderSide(color: context.borderLight),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -541,23 +562,23 @@ class _FactTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 15, color: AppColors.brandBlue),
+              Icon(icon, size: 15, color: context.brandColor),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextMuted,
+                  color: context.textSecondary,
                 ),
               ),
             ],
@@ -570,7 +591,7 @@ class _FactTile extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ],

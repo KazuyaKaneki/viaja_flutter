@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 
 /// Shared pure formatters and clean UI helpers for Contributor & Admin
@@ -110,27 +111,27 @@ class SubmissionHeroPhoto extends StatelessWidget {
           height: 188,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppColors.slateDivider,
+            color: context.dividerColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           clipBehavior: Clip.antiAlias,
           child: imageUrl == null || imageUrl!.isEmpty
-              ? const Center(
+              ? Center(
                   child: Icon(
                     Icons.landscape_outlined,
                     size: 44,
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                   ),
                 )
               : Image(
                   image: destinationImageProvider(imageUrl!),
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Center(
+                  errorBuilder: (_, _, _) => Center(
                     child: Icon(
                       Icons.broken_image_outlined,
                       size: 40,
-                      color: AppColors.slateTextLight,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
@@ -189,9 +190,9 @@ class SubmissionSpecCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,15 +203,15 @@ class SubmissionSpecCard extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
           ),
           const SizedBox(height: 10),
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Divider(height: 1, color: AppColors.slateDivider),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Divider(height: 1, color: context.dividerColor),
               ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +222,7 @@ class SubmissionSpecCard extends StatelessWidget {
                     rows[i].label,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: AppColors.slateTextMuted,
+                      color: context.textSecondary,
                     ),
                   ),
                 ),
@@ -234,7 +235,7 @@ class SubmissionSpecCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -269,7 +270,9 @@ class AdminContributorStrip extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.brandBluePastel,
+        color: context.isDarkMode
+            ? context.brandColor.withValues(alpha: 0.14)
+            : AppColors.brandBluePastel,
         borderRadius: BorderRadius.circular(14),
       ),
       child: ResponsiveCenter(
@@ -305,7 +308,9 @@ class AdminContributorStrip extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
                 Text(
@@ -314,7 +319,7 @@ class AdminContributorStrip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMedium,
+                    color: context.textSecondary,
                   ),
                 ),
               ],
@@ -323,7 +328,9 @@ class AdminContributorStrip extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.slateTextDark,
+              color: context.isDarkMode
+                  ? context.elevatedBg
+                  : AppColors.slateTextDark,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -361,10 +368,10 @@ class AdminReviewNotesCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: errorText != null ? AppColors.badgeRed : AppColors.slateBorder,
+          color: errorText != null ? AppColors.badgeRed : context.borderColor,
         ),
       ),
       child: Column(
@@ -378,14 +385,16 @@ class AdminReviewNotesCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.errorRedPastel,
+                  color: context.isDarkMode
+                      ? AppColors.badgeRed.withValues(alpha: 0.16)
+                      : AppColors.errorRedPastel,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -393,7 +402,9 @@ class AdminReviewNotesCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.errorRedText,
+                    color: context.isDarkMode
+                        ? AppColors.badgeRed
+                        : AppColors.errorRedText,
                   ),
                 ),
               ),
@@ -408,30 +419,30 @@ class AdminReviewNotesCard extends StatelessWidget {
             onChanged: onChanged,
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
             decoration: InputDecoration(
               hintText:
                   'Tulis alasan penolakan atau catatan persetujuan untuk kontributor...',
               hintStyle: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
               ),
               isDense: true,
               contentPadding: const EdgeInsets.all(12),
               filled: true,
-              fillColor: AppColors.pageBackground,
+              fillColor: context.subtleBg,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.brandBlue),
+                borderSide: BorderSide(color: context.brandColor),
               ),
             ),
           ),
@@ -476,9 +487,9 @@ class AdminReviewBottomBar extends StatelessWidget {
         16,
         12 + MediaQuery.paddingOf(context).bottom,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(top: BorderSide(color: AppColors.slateBorder)),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        border: Border(top: BorderSide(color: context.borderColor)),
       ),
       child: ResponsiveCenter(
         maxWidth: 960,

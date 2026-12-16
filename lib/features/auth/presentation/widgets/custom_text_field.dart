@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class CustomTextField extends StatefulWidget {
   final String label;
@@ -58,6 +59,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
   Widget build(BuildContext context) {
     final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
     final isFocused = _focusNode.hasFocus;
+    final isDark = context.isDarkMode;
 
     final Color fillColor;
     final Color borderColor;
@@ -65,20 +67,20 @@ class _CustomTextFieldState extends State<CustomTextField> {
     final Color iconColor;
 
     if (hasError) {
-      fillColor = AppColors.cardWhite;
+      fillColor = isDark ? const Color(0xFF172236) : AppColors.cardWhite;
       borderColor = AppColors.badgeRed;
       borderWidth = 1.5;
       iconColor = AppColors.badgeRed;
     } else if (isFocused) {
-      fillColor = AppColors.cardWhite;
-      borderColor = AppColors.coastalSkyDeep;
+      fillColor = isDark ? const Color(0xFF172236) : AppColors.cardWhite;
+      borderColor = isDark ? const Color(0xFF38BDF8) : AppColors.coastalSkyDeep;
       borderWidth = 1.5;
-      iconColor = AppColors.coastalSkyDeep;
+      iconColor = isDark ? const Color(0xFF38BDF8) : AppColors.coastalSkyDeep;
     } else {
-      fillColor = AppColors.pageBackgroundAlt;
-      borderColor = AppColors.slateBorderLight;
+      fillColor = isDark ? const Color(0xFF0F1726) : AppColors.pageBackgroundAlt;
+      borderColor = isDark ? const Color(0xFF24344D) : AppColors.slateBorderLight;
       borderWidth = 1;
-      iconColor = AppColors.streakBodyText;
+      iconColor = context.textSecondary;
     }
 
     return Column(
@@ -89,7 +91,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.slateTextMedium,
+            color: context.textSecondary,
           ),
         ),
         const SizedBox(height: 6),
@@ -128,16 +130,19 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                   decoration: InputDecoration(
+                    filled: false,
                     hintText: widget.hintText,
                     hintStyle: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
                   ),

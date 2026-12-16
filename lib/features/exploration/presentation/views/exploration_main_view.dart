@@ -958,10 +958,39 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                   else if (state.isListSheetOpen) ...[
                     if (isWide)
                       Positioned(
+                        top: headerHeight + 12,
+                        bottom: 16,
+                        left: 16,
+                        width: sidePanelWidth,
+                        child: ViajaSheetEntrance(
+                          child: ExplorationBottomSheet(
+                            docked: true,
+                            controller: _sheetController,
+                            destinations: state.destinations,
+                            initialChildSize: _lastListSheetSize.clamp(
+                              0.45,
+                              maxChildSize,
+                            ),
+                            minChildSize: 0.0,
+                            maxChildSize: maxChildSize,
+                            onClose: () => viewModel.setListSheetOpen(false),
+                            onDestinationSelected: (destination) =>
+                                _handleDestinationSelected(
+                                  destination: destination,
+                                  viewModel: viewModel,
+                                  screenHeight: screenHeight,
+                                  headerHeight: headerHeight,
+                                  openDetailSheet: true,
+                                ),
+                          ),
+                        ),
+                      )
+                    else if (ResponsiveLayout.isTabletOrDesktop(context))
+                      Positioned(
                         top: 0,
                         bottom: 0,
                         left: 16,
-                        width: sidePanelWidth,
+                        width: 460,
                         child: ViajaSheetEntrance(
                           child: ExplorationBottomSheet(
                             controller: _sheetController,

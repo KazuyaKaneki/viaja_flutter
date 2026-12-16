@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_state.dart';
@@ -26,16 +27,18 @@ class JourneyMilestoneCard extends StatelessWidget {
               children: [
                 JourneyCardHeader(
                   icon: Icons.emoji_events_rounded,
-                  iconColor: AppColors.rewardAmberDark,
+                  iconColor: context.isDarkMode
+                      ? AppColors.rewardAmber
+                      : AppColors.rewardAmberDark,
                   title: 'Target Jarak',
                   trailing: state.milestoneProgressLabel,
                   trailingKey: const ValueKey('journey-milestone-progress'),
                 ),
                 const SizedBox(height: 12),
-                _buildTrack(),
+                _buildTrack(context),
                 if (state.milestones.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  _buildInlineChips(),
+                  _buildInlineChips(context),
                 ],
                 const SizedBox(height: 12),
                 Text(
@@ -44,25 +47,27 @@ class JourneyMilestoneCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.coastalNavy,
+                    color: context.isDarkMode
+                        ? context.textPrimary
+                        : AppColors.coastalNavy,
                   ),
                 ),
               ],
             ),
           ),
-          _buildComparisonStrip(),
+          _buildComparisonStrip(context),
         ],
       ),
     );
   }
 
-  Widget _buildTrack() {
+  Widget _buildTrack(BuildContext context) {
     final progress = state.milestoneTrackProgress.clamp(0.0, 1.0);
     return Container(
       width: double.infinity,
       height: 9,
       decoration: BoxDecoration(
-        color: AppColors.slateBorder,
+        color: context.borderColor,
         borderRadius: BorderRadius.circular(999),
       ),
       alignment: Alignment.centerLeft,
@@ -79,21 +84,22 @@ class JourneyMilestoneCard extends StatelessWidget {
     );
   }
 
-  Widget _buildInlineChips() {
+  Widget _buildInlineChips(BuildContext context) {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < state.milestones.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _buildChip(state.milestones[i])),
+            Expanded(child: _buildChip(context, state.milestones[i])),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildChip(JourneyMilestone milestone) {
+  Widget _buildChip(BuildContext context, JourneyMilestone milestone) {
+    final isDark = context.isDarkMode;
     final status = state.milestoneStatus(milestone);
     final key = ValueKey('journey-milestone-${milestone.km}-${status.name}');
     final Color background;
@@ -103,19 +109,31 @@ class JourneyMilestoneCard extends StatelessWidget {
 
     switch (status) {
       case JourneyMilestoneStatus.reached:
-        background = AppColors.coastalTealPastel;
-        border = AppColors.coastalTeal;
-        foreground = AppColors.coastalTealText;
+        background = isDark
+            ? AppColors.coastalTeal.withValues(alpha: 0.16)
+            : AppColors.coastalTealPastel;
+        border = isDark
+            ? AppColors.coastalTeal.withValues(alpha: 0.45)
+            : AppColors.coastalTeal;
+        foreground = isDark
+            ? const Color(0xFF2DD4BF)
+            : AppColors.coastalTealText;
         icon = Icons.check_rounded;
       case JourneyMilestoneStatus.current:
-        background = AppColors.rewardAmberPastel;
-        border = AppColors.rewardAmber;
-        foreground = AppColors.sunriseAmberDeep;
+        background = isDark
+            ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+            : AppColors.rewardAmberPastel;
+        border = isDark
+            ? AppColors.rewardAmber.withValues(alpha: 0.5)
+            : AppColors.rewardAmber;
+        foreground = isDark
+            ? AppColors.rewardAmber
+            : AppColors.sunriseAmberDeep;
         icon = Icons.flag_rounded;
       case JourneyMilestoneStatus.locked:
-        background = AppColors.slateDivider;
-        border = AppColors.slateBorderLight;
-        foreground = AppColors.streakBodyText;
+        background = context.dividerColor;
+        border = context.borderLight;
+        foreground = context.textMuted;
         icon = Icons.lock_outline_rounded;
     }
 
@@ -163,21 +181,28 @@ class JourneyMilestoneCard extends StatelessWidget {
     );
   }
 
-  Widget _buildComparisonStrip() {
+  Widget _buildComparisonStrip(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: AppColors.sunriseCream,
-        border: Border(top: BorderSide(color: AppColors.rewardAmberBorder)),
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.rewardAmberDark.withValues(alpha: 0.12)
+            : AppColors.sunriseCream,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? context.borderColor : AppColors.rewardAmberBorder,
+          ),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.directions_car_filled_rounded,
             size: 20,
-            color: AppColors.rewardAmberText,
+            color: isDark ? AppColors.rewardAmber : AppColors.rewardAmberText,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -190,7 +215,9 @@ class JourneyMilestoneCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.sunriseAmberDeep,
+                    color: isDark
+                        ? context.textPrimary
+                        : AppColors.sunriseAmberDeep,
                     height: 1.35,
                   ),
                 ),
@@ -201,7 +228,9 @@ class JourneyMilestoneCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.sunriseAmberDeep,
+                    color: isDark
+                        ? context.textSecondary
+                        : AppColors.sunriseAmberDeep,
                     height: 1.35,
                   ),
                 ),

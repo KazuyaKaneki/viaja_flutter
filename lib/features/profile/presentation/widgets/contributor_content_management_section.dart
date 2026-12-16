@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class ContributorContentManagementSection extends StatelessWidget {
   final int activeDestinationsCount;
@@ -33,66 +34,91 @@ class ContributorContentManagementSection extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
           ),
         ),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.slateBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shadowLight,
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: context.borderColor),
+            boxShadow: context.isDarkMode
+                ? null
+                : const [
+                    BoxShadow(
+                      color: AppColors.shadowLight,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
           ),
           child: Column(
             children: [
               _buildMenuItem(
+                context: context,
                 icon: Icons.landscape_rounded,
-                iconColor: AppColors.brandBlue,
-                iconBgColor: AppColors.brandBluePastel,
+                iconColor: context.brandColor,
+                iconBgColor: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
                 title: 'Destinasi Saya',
                 subtitle: 'Ajukan, perbarui & pantau ulasan',
                 badgeText: '$activeDestinationsCount Aktif',
-                badgeColor: AppColors.brandBluePastel,
-                badgeTextColor: AppColors.brandBlue,
+                badgeColor: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
+                badgeTextColor: context.brandColor,
                 onTap: onDestinationsTap,
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.slateDivider,
+                color: context.dividerColor,
               ),
               _buildMenuItem(
+                context: context,
                 icon: Icons.groups_rounded,
-                iconColor: AppColors.successGreenDark,
-                iconBgColor: AppColors.successGreenPastel,
+                iconColor: context.isDarkMode
+                    ? AppColors.successGreen
+                    : AppColors.successGreenDark,
+                iconBgColor: context.isDarkMode
+                    ? AppColors.successGreen.withValues(alpha: 0.16)
+                    : AppColors.successGreenPastel,
                 title: 'Event & Ekspedisi Jelajah',
                 subtitle: 'Pos kode, jadwal & peserta',
                 badgeText: '$activeEventsCount Tayang',
-                badgeColor: AppColors.successGreenPastel,
-                badgeTextColor: AppColors.successGreenText,
+                badgeColor: context.isDarkMode
+                    ? AppColors.successGreen.withValues(alpha: 0.16)
+                    : AppColors.successGreenPastel,
+                badgeTextColor: context.isDarkMode
+                    ? AppColors.successGreen
+                    : AppColors.successGreenText,
                 onTap: onEventsTap,
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.slateDivider,
+                color: context.dividerColor,
               ),
               _buildMenuItem(
+                context: context,
                 icon: Icons.emoji_events_rounded,
-                iconColor: AppColors.rewardAmberDark,
-                iconBgColor: AppColors.rewardAmberPastel,
+                iconColor: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
+                iconBgColor: context.isDarkMode
+                    ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                    : AppColors.rewardAmberPastel,
                 title: 'Misi & Tantangan Jelajah',
                 subtitle: 'Check-in GPS di destinasi',
                 badgeText: '$activeMissionsCount Tayang',
-                badgeColor: AppColors.rewardAmberPastel,
-                badgeTextColor: AppColors.rewardAmberDark,
+                badgeColor: context.isDarkMode
+                    ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                    : AppColors.rewardAmberPastel,
+                badgeTextColor: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
                 onTap: onMissionsTap,
               ),
             ],
@@ -103,6 +129,7 @@ class ContributorContentManagementSection extends StatelessWidget {
   }
 
   Widget _buildMenuItem({
+    required BuildContext context,
     required IconData icon,
     required Color iconColor,
     required Color iconBgColor,
@@ -141,7 +168,7 @@ class ContributorContentManagementSection extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -149,7 +176,7 @@ class ContributorContentManagementSection extends StatelessWidget {
                       subtitle,
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -171,9 +198,9 @@ class ContributorContentManagementSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
                 size: 18,
               ),
             ],

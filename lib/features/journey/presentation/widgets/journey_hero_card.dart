@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_state.dart';
 
 class JourneyHeroCard extends StatelessWidget {
@@ -10,20 +11,26 @@ class JourneyHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.white.withValues(alpha: 0.95),
+        color: isDark ? context.cardBg : AppColors.white.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.coastalSkyBorder, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? context.borderColor : AppColors.coastalSkyBorder,
+          width: 1.5,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.streakPrimaryBlue.withValues(alpha: 0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,31 +38,35 @@ class JourneyHeroCard extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 6,
-            children: [_buildLabelPill(), _buildWeeklyPill()],
+            children: [_buildLabelPill(context), _buildWeeklyPill(context)],
           ),
           const SizedBox(height: 12),
-          _buildTotal(),
+          _buildTotal(context),
           const SizedBox(height: 12),
-          _buildCoastalRouteTrack(),
+          _buildCoastalRouteTrack(context),
         ],
       ),
     );
   }
 
-  Widget _buildLabelPill() {
+  Widget _buildLabelPill(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final fg = isDark ? context.brandColor : AppColors.coastalNavy;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.coastalSkyLight,
+        color: isDark
+            ? context.brandColor.withValues(alpha: 0.16)
+            : AppColors.coastalSkyLight,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.route_rounded,
             size: 14,
-            color: AppColors.coastalNavy,
+            color: fg,
           ),
           const SizedBox(width: 5),
           Text(
@@ -63,7 +74,7 @@ class JourneyHeroCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.coastalNavy,
+              color: fg,
             ),
           ),
         ],
@@ -71,21 +82,25 @@ class JourneyHeroCard extends StatelessWidget {
     );
   }
 
-  Widget _buildWeeklyPill() {
+  Widget _buildWeeklyPill(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final fg = isDark ? AppColors.rewardAmber : AppColors.sunriseAmberDeep;
     return Container(
       key: const ValueKey('journey-hero-weekly'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.rewardAmberPastel,
+        color: isDark
+            ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+            : AppColors.rewardAmberPastel,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.trending_up_rounded,
             size: 14,
-            color: AppColors.sunriseAmberDeep,
+            color: fg,
           ),
           const SizedBox(width: 4),
           Text(
@@ -93,7 +108,7 @@ class JourneyHeroCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.sunriseAmberDeep,
+              color: fg,
             ),
           ),
         ],
@@ -101,7 +116,7 @@ class JourneyHeroCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTotal() {
+  Widget _buildTotal(BuildContext context) {
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
@@ -115,7 +130,9 @@ class JourneyHeroCard extends StatelessWidget {
               fontSize: 46,
               fontWeight: FontWeight.w800,
               height: 1.05,
-              color: AppColors.coastalNavy,
+              color: context.isDarkMode
+                  ? context.textPrimary
+                  : AppColors.coastalNavy,
             ),
           ),
           const SizedBox(width: 6),
@@ -126,7 +143,7 @@ class JourneyHeroCard extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.streakPrimaryBlue,
+                color: context.brandColor,
               ),
             ),
           ),
@@ -135,25 +152,34 @@ class JourneyHeroCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCoastalRouteTrack() {
+  Widget _buildCoastalRouteTrack(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
       key: const ValueKey('journey-route-illustration'),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.coastalSkySoft,
+        color: isDark ? context.subtleBg : AppColors.coastalSkySoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.coastalSkyBorder),
+        border: Border.all(
+          color: isDark ? context.borderColor : AppColors.coastalSkyBorder,
+        ),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              _trackDot(size: 12, color: AppColors.coastalTeal, borderWidth: 2),
+              _trackDot(
+                context,
+                size: 12,
+                color: AppColors.coastalTeal,
+                borderWidth: 2,
+              ),
               const SizedBox(width: 6),
               _trackSegment(AppColors.coastalTeal),
               const SizedBox(width: 6),
               _trackDot(
+                context,
                 size: 10,
                 color: AppColors.rewardAmber,
                 borderWidth: 1.5,
@@ -162,6 +188,7 @@ class JourneyHeroCard extends StatelessWidget {
               _trackSegment(AppColors.coastalSkyMid),
               const SizedBox(width: 6),
               _trackDot(
+                context,
                 size: 10,
                 color: AppColors.rewardAmber,
                 borderWidth: 1.5,
@@ -175,7 +202,10 @@ class JourneyHeroCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.coastalCoral,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.white, width: 2),
+                  border: Border.all(
+                    color: isDark ? context.cardBg : AppColors.white,
+                    width: 2,
+                  ),
                 ),
                 child: const Icon(
                   Icons.location_on_rounded,
@@ -193,7 +223,9 @@ class JourneyHeroCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.coastalTealText,
+                  color: isDark
+                      ? const Color(0xFF2DD4BF)
+                      : AppColors.coastalTealText,
                 ),
               ),
               const SizedBox(width: 8),
@@ -206,7 +238,9 @@ class JourneyHeroCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.coastalNavy,
+                    color: isDark
+                        ? context.textSecondary
+                        : AppColors.coastalNavy,
                   ),
                 ),
               ),
@@ -216,7 +250,7 @@ class JourneyHeroCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
             ],
@@ -226,7 +260,8 @@ class JourneyHeroCard extends StatelessWidget {
     );
   }
 
-  Widget _trackDot({
+  Widget _trackDot(
+    BuildContext context, {
     required double size,
     required Color color,
     required double borderWidth,
@@ -237,7 +272,10 @@ class JourneyHeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.white, width: borderWidth),
+        border: Border.all(
+          color: context.isDarkMode ? context.cardBg : AppColors.white,
+          width: borderWidth,
+        ),
       ),
     );
   }

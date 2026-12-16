@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class ExplorationGpsDisabledCard extends StatelessWidget {
   const ExplorationGpsDisabledCard({
@@ -36,9 +37,9 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 20),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
             boxShadow: const [
               BoxShadow(
                 color: AppColors.shadowMedium,
@@ -59,8 +60,10 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                     Container(
                       width: 68,
                       height: 68,
-                      decoration: const BoxDecoration(
-                        color: AppColors.errorRedPastel,
+                      decoration: BoxDecoration(
+                        color: context.isDarkMode
+                            ? AppColors.badgeRed.withValues(alpha: 0.16)
+                            : AppColors.errorRedPastel,
                         shape: BoxShape.circle,
                       ),
                       child: const Center(
@@ -100,7 +103,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -109,7 +112,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextMedium,
+                    color: context.textSecondary,
                     height: 1.45,
                   ),
                   children: [
@@ -120,7 +123,9 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                       text: '+150 XP',
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.rewardAmberText,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberText,
                       ),
                     ),
                     const TextSpan(
@@ -172,10 +177,10 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.settings_outlined,
                         size: 15,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
@@ -184,7 +189,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -208,9 +213,9 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 20),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
               boxShadow: const [
                 BoxShadow(
                   color: AppColors.shadowLight,
@@ -222,10 +227,10 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.near_me_rounded,
                   size: 14,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
@@ -234,16 +239,16 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   size: 16,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ],
             ),
@@ -258,9 +263,9 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 20),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
               boxShadow: const [
                 BoxShadow(
                   color: AppColors.shadowLight,
@@ -271,10 +276,10 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.travel_explore_rounded,
                   size: 20,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -283,7 +288,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -291,15 +296,19 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                 Container(
                   width: 26,
                   height: 26,
-                  decoration: const BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                  decoration: BoxDecoration(
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     shape: BoxShape.circle,
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Icon(
                       Icons.keyboard_arrow_up_rounded,
                       size: 18,
-                      color: AppColors.brandBlueDark,
+                      color: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark,
                     ),
                   ),
                 ),

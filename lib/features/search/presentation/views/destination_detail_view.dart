@@ -1,5 +1,6 @@
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
+import 'package:viaja_app/core/widgets/viaja_animations.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 
@@ -17,6 +18,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
@@ -68,7 +70,7 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
     final currentRating = viewModel.averageRatingFor(destinationId);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       body: Column(
         children: [
           _DetailHeader(
@@ -213,9 +215,9 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
-          boxShadow: [
+        decoration: BoxDecoration(
+          color: context.cardBg,
+          boxShadow: const [
             BoxShadow(
               color: AppColors.shadowLight,
               blurRadius: 10,
@@ -333,13 +335,13 @@ class _DetailHeader extends StatelessWidget {
                     width: 40,
                     height: 40,
                     child: Material(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(10),
                       child: IconButton(
                         padding: EdgeInsets.zero,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.share_rounded,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                           size: 20,
                         ),
                         onPressed: () {
@@ -365,7 +367,7 @@ class _DetailHeader extends StatelessWidget {
                     width: 40,
                     height: 40,
                     child: Material(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(10),
                       child: InkWell(
                         onTap: onFavoriteTap,
@@ -376,7 +378,7 @@ class _DetailHeader extends StatelessWidget {
                               : Icons.favorite_border_rounded,
                           color: isFavorite
                               ? AppColors.socialPinkDark
-                              : AppColors.slateTextMuted,
+                              : context.textMuted,
                           size: 22,
                         ),
                       ),
@@ -419,10 +421,13 @@ class _HeroCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              DestinationImage(
-                imagePath: destination.imagePath,
-                fit: BoxFit.cover,
-                iconSize: 52,
+              ViajaHero(
+                tag: 'dest-cover-${destination.id}',
+                child: DestinationImage(
+                  imagePath: destination.imagePath,
+                  fit: BoxFit.cover,
+                  iconSize: 52,
+                ),
               ),
               Positioned(
                 top: 12,
@@ -511,9 +516,9 @@ class _MainInfoCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -534,7 +539,7 @@ class _MainInfoCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.6,
@@ -546,7 +551,9 @@ class _MainInfoCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.rewardAmberPastel,
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                      : AppColors.rewardAmberPastel,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
@@ -561,7 +568,9 @@ class _MainInfoCard extends StatelessWidget {
                     Text(
                       rating.toStringAsFixed(1),
                       style: GoogleFonts.poppins(
-                        color: AppColors.rewardAmberText,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberText,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -570,7 +579,7 @@ class _MainInfoCard extends StatelessWidget {
                     Text(
                       '(${_formatReviewCount(reviewCount)})',
                       style: GoogleFonts.poppins(
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
                       ),
@@ -584,7 +593,7 @@ class _MainInfoCard extends StatelessWidget {
           Text(
             destination.name,
             style: GoogleFonts.poppins(
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w700,
               height: 1.25,
@@ -594,11 +603,11 @@ class _MainInfoCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
                 child: Icon(
                   Icons.location_on_outlined,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                   size: 15,
                 ),
               ),
@@ -607,7 +616,7 @@ class _MainInfoCard extends StatelessWidget {
                 child: Text(
                   address,
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     fontSize: 10,
                     height: 1.4,
                   ),
@@ -625,7 +634,7 @@ class _MainInfoCard extends StatelessWidget {
                   value: destination.openingHours.trim().isNotEmpty
                       ? destination.openingHours
                       : 'Belum ada info',
-                  valueColor: AppColors.slateTextDark,
+                  valueColor: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 10),
@@ -636,7 +645,7 @@ class _MainInfoCard extends StatelessWidget {
                   value: destination.ticketPrice.trim().isNotEmpty
                       ? destination.ticketPrice
                       : 'Belum ada info',
-                  valueColor: AppColors.brandBlue,
+                  valueColor: context.brandColor,
                 ),
               ),
             ],
@@ -665,7 +674,7 @@ class _InfoTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.skyBlueBadge,
+        color: context.isDarkMode ? context.subtleBg : AppColors.skyBlueBadge,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -674,10 +683,12 @@ class _InfoTile extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: AppColors.brandBluePastel,
+              color: context.isDarkMode
+                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: AppColors.brandBlue, size: 17),
+            child: Icon(icon, color: context.brandColor, size: 17),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -690,7 +701,7 @@ class _InfoTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     fontSize: 9,
                   ),
                 ),
@@ -825,9 +836,9 @@ class _MissionCard extends ConsumerWidget {
         margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Row(
           children: [
@@ -835,12 +846,12 @@ class _MissionCard extends ConsumerWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: AppColors.pageBackground,
+                color: context.subtleBg,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.explore_off_outlined,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
                 size: 20,
               ),
             ),
@@ -852,7 +863,7 @@ class _MissionCard extends ConsumerWidget {
                   Text(
                     'Misi tidak tersedia',
                     style: GoogleFonts.poppins(
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -861,7 +872,7 @@ class _MissionCard extends ConsumerWidget {
                   Text(
                     'Destinasi ini belum memiliki misi aktif. Kamu tetap bisa check-in & menjelajah lokasi.',
                     style: GoogleFonts.poppins(
-                      color: AppColors.slateTextLight,
+                      color: context.textMuted,
                       fontSize: 11,
                       height: 1.4,
                     ),
@@ -1013,7 +1024,7 @@ class _AboutCardState extends State<_AboutCard> {
     if (trimmed.isEmpty) return const SizedBox.shrink();
 
     final bodyStyle = GoogleFonts.poppins(
-      color: AppColors.slateTextMedium,
+      color: context.textSecondary,
       fontSize: 11,
       height: 1.6,
     );
@@ -1022,9 +1033,9 @@ class _AboutCardState extends State<_AboutCard> {
       margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -1039,7 +1050,7 @@ class _AboutCardState extends State<_AboutCard> {
           Text(
             'Tentang Destinasi',
             style: GoogleFonts.poppins(
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -1077,7 +1088,7 @@ class _AboutCardState extends State<_AboutCard> {
                             Text(
                               _isExpanded ? 'Tutup' : 'Baca Selengkapnya',
                               style: GoogleFonts.poppins(
-                                color: AppColors.brandBlue,
+                                color: context.brandColor,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1087,7 +1098,7 @@ class _AboutCardState extends State<_AboutCard> {
                               _isExpanded
                                   ? Icons.keyboard_arrow_up_rounded
                                   : Icons.keyboard_arrow_down_rounded,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                               size: 15,
                             ),
                           ],
@@ -1166,9 +1177,9 @@ class _FacilitiesCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -1187,7 +1198,7 @@ class _FacilitiesCard extends StatelessWidget {
                   child: Text(
                     'Fasilitas & Akses',
                     style: GoogleFonts.poppins(
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1196,7 +1207,7 @@ class _FacilitiesCard extends StatelessWidget {
                 Text(
                   destination.facilityStatus,
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1218,13 +1229,15 @@ class _FacilitiesCard extends StatelessWidget {
                         horizontal: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.skyBlueBadge,
+                        color: context.isDarkMode
+                            ? context.subtleBg
+                            : AppColors.skyBlueBadge,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(item.icon, color: AppColors.brandBlue, size: 21),
+                          Icon(item.icon, color: context.brandColor, size: 21),
                           const SizedBox(height: 5),
                           Text(
                             item.name,
@@ -1232,7 +1245,7 @@ class _FacilitiesCard extends StatelessWidget {
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
-                              color: AppColors.slateTextMedium,
+                              color: context.textSecondary,
                               fontSize: 9,
                               fontWeight: FontWeight.w500,
                             ),
@@ -1249,9 +1262,15 @@ class _FacilitiesCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.skyBlueBadge,
+              color: context.isDarkMode
+                  ? context.subtleBg
+                  : AppColors.skyBlueBadge,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.brandBluePastel),
+              border: Border.all(
+                color: context.isDarkMode
+                    ? context.borderColor
+                    : AppColors.brandBluePastel,
+              ),
             ),
             child: Row(
               children: [
@@ -1265,7 +1284,7 @@ class _FacilitiesCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1274,7 +1293,7 @@ class _FacilitiesCard extends StatelessWidget {
                       Text(
                         'Bagikan ulasanmu',
                         style: GoogleFonts.poppins(
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                           fontSize: 9,
                         ),
                       ),
@@ -1327,9 +1346,9 @@ class _ReviewsCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -1347,7 +1366,7 @@ class _ReviewsCard extends StatelessWidget {
                 child: Text(
                   'Ulasan Penjelajah',
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1364,7 +1383,7 @@ class _ReviewsCard extends StatelessWidget {
                   child: Text(
                     'Lihat Semua',
                     style: GoogleFonts.poppins(
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1381,9 +1400,9 @@ class _ReviewsCard extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.rate_review_outlined,
-                      color: AppColors.brandBlueLight,
+                      color: context.brandColor,
                       size: 32,
                     ),
                     const SizedBox(height: 6),
@@ -1391,7 +1410,7 @@ class _ReviewsCard extends StatelessWidget {
                       'Belum ada ulasan untuk destinasi ini.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                         fontSize: 10,
                       ),
                     ),
@@ -1400,7 +1419,7 @@ class _ReviewsCard extends StatelessWidget {
                       'Jadilah yang pertama membagikan pengalaman!',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1428,7 +1447,7 @@ class _FeaturedReviewItem extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.pageBackground,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -1445,11 +1464,13 @@ class _FeaturedReviewItem extends StatelessWidget {
                   errorBuilder: (_, _, _) => Container(
                     width: 34,
                     height: 34,
-                    color: AppColors.brandBluePastel,
-                    child: const Icon(
+                    color: context.isDarkMode
+                        ? AppColors.brandBlue.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
+                    child: Icon(
                       Icons.person_rounded,
                       size: 18,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ),
@@ -1465,7 +1486,7 @@ class _FeaturedReviewItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1475,7 +1496,7 @@ class _FeaturedReviewItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1490,7 +1511,7 @@ class _FeaturedReviewItem extends StatelessWidget {
           Text(
             '"${review.message}"',
             style: GoogleFonts.poppins(
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
               fontSize: 10,
               height: 1.45,
             ),
@@ -1511,7 +1532,7 @@ class _FeaturedReviewItem extends StatelessWidget {
                     fallback: Container(
                       width: 44,
                       height: 44,
-                      color: AppColors.slateDivider,
+                      color: context.dividerColor,
                     ),
                   ),
                 );
@@ -1530,21 +1551,21 @@ class _DestinationNotFoundView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       body: SafeArea(
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.location_off_rounded,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
                 size: 40,
               ),
               const SizedBox(height: 8),
               Text(
                 'Destinasi tidak ditemukan',
-                style: GoogleFonts.poppins(color: AppColors.slateTextMedium),
+                style: GoogleFonts.poppins(color: context.textSecondary),
               ),
               const SizedBox(height: 12),
               TextButton(
@@ -1552,7 +1573,7 @@ class _DestinationNotFoundView extends StatelessWidget {
                 child: Text(
                   'Kembali',
                   style: GoogleFonts.poppins(
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

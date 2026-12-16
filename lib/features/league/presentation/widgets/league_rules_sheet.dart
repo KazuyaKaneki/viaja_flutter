@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
@@ -17,7 +18,7 @@ class LeagueRulesSheet extends StatelessWidget {
       isScrollControlled: true,
       useRootNavigator: true,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       barrierColor: AppColors.leagueSheetBarrier,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -28,21 +29,30 @@ class LeagueRulesSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final nextTier = state.nextTier?.displayName ?? 'liga berikutnya';
     final previousTier = state.previousTier?.displayName ?? 'liga sebelumnya';
     final rules = [
       _LeagueRule(
         icon: Icons.trending_up_rounded,
-        iconColor: AppColors.successGreenText,
-        background: AppColors.successGreenPastel,
+        iconColor: isDark
+            ? const Color(0xFF4ADE80)
+            : AppColors.successGreenText,
+        background: isDark
+            ? AppColors.successGreen.withValues(alpha: 0.16)
+            : AppColors.successGreenPastel,
         title: 'Top ${state.promotionCutoff} naik liga',
         body:
             'Peringkat 1–${state.promotionCutoff} saat minggu berakhir naik ke $nextTier.',
       ),
       _LeagueRule(
         icon: Icons.trending_down_rounded,
-        iconColor: AppColors.streakOrangeText,
-        background: AppColors.streakOrangePastel,
+        iconColor: isDark
+            ? const Color(0xFFFB923C)
+            : AppColors.streakOrangeText,
+        background: isDark
+            ? AppColors.streakOrange.withValues(alpha: 0.16)
+            : AppColors.streakOrangePastel,
         title: '${state.demotionCount} terbawah turun liga',
         body: state.hasDemotionZone
             ? 'Peringkat ${state.demotionStartRank}–${state.totalParticipants} turun ke $previousTier.'
@@ -53,16 +63,20 @@ class LeagueRulesSheet extends StatelessWidget {
       ),
       _LeagueRule(
         icon: Icons.restart_alt_rounded,
-        iconColor: AppColors.leagueRankText,
-        background: AppColors.brandBluePastel,
+        iconColor: isDark ? context.brandColor : AppColors.leagueRankText,
+        background: isDark
+            ? context.brandColor.withValues(alpha: 0.16)
+            : AppColors.brandBluePastel,
         title: 'Reset setiap Senin 00:00',
         body:
             'Klasemen dan XP mingguan dimulai ulang. Sisa waktu minggu ini ${state.formattedTimeLeft}.',
       ),
-      const _LeagueRule(
+      _LeagueRule(
         icon: Icons.bolt_rounded,
-        iconColor: AppColors.rewardAmberText,
-        background: AppColors.rewardAmberPastel,
+        iconColor: isDark ? AppColors.rewardAmber : AppColors.rewardAmberText,
+        background: isDark
+            ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+            : AppColors.rewardAmberPastel,
         title: 'Cara mengumpulkan XP',
         body: 'XP mingguan didapat dari menyelesaikan misi, check-in di destinasi, dan aktivitas di Feeds.',
       ),
@@ -81,7 +95,7 @@ class LeagueRulesSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: context.borderColor,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -92,7 +106,7 @@ class LeagueRulesSheet extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -100,7 +114,7 @@ class LeagueRulesSheet extends StatelessWidget {
               'Bersaing dengan ${state.totalParticipants} penjelajah di ${state.currentTier.displayName} setiap minggu.',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 16),
@@ -175,7 +189,7 @@ class _LeagueRule extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -183,7 +197,7 @@ class _LeagueRule extends StatelessWidget {
                 body,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                   height: 1.4,
                 ),
               ),

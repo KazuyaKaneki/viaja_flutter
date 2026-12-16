@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedDialogs {
@@ -28,7 +30,7 @@ class FeedDialogs {
             width: 348,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: ctx.cardBg,
               borderRadius: BorderRadius.circular(24),
               boxShadow: const [
                 BoxShadow(
@@ -45,19 +47,29 @@ class FeedDialogs {
                   width: 50,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
+                    color: ctx.borderColor,
                     borderRadius: BorderRadius.circular(100),
                   ),
                 ),
-                const SizedBox(height: 20),
-                const StatusDialogLogo(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+                const ViajaLottie(
+                  asset: ViajaLottieAssets.successCheck,
+                  width: 84,
+                  height: 84,
+                  repeat: false,
+                  fallback: Icon(
+                    Icons.check_circle_rounded,
+                    color: AppColors.successGreen,
+                    size: 64,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(
                   title,
                   style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: ctx.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -67,7 +79,7 @@ class FeedDialogs {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    color: AppColors.slateTextMuted,
+                    color: ctx.textMuted,
                     height: 1.4,
                   ),
                 ),

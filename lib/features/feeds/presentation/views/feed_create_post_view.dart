@@ -15,6 +15,7 @@ import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_location_resolver.dart';
@@ -243,14 +244,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       ref.read(serverMissionHistoryProvider.notifier).refresh();
     }
 
-    showViajaBottomSheet<void>(
+    showViajaAdaptivePicker<void>(
       context: context,
-      constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      maxDialogWidth: 480,
       builder: (sheetContext) => SafeArea(
         top: false,
         child: ConstrainedBox(
@@ -268,7 +264,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     width: 44,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.slateDivider,
+                      color: context.dividerColor,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -279,7 +275,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -287,7 +283,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   'Pilih misi petualangan yang telah kamu selesaikan untuk verifikasi rute & bonus XP',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -309,14 +305,20 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(16),
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.rewardAmberPastel,
+                                  decoration: BoxDecoration(
+                                    color: context.isDarkMode
+                                        ? AppColors.rewardAmber.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : AppColors.rewardAmberPastel,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.emoji_events_outlined,
                                     size: 40,
-                                    color: AppColors.rewardAmberDark,
+                                    color: context.isDarkMode
+                                        ? AppColors.rewardAmber
+                                        : AppColors.rewardAmberDark,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
@@ -325,7 +327,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                   style: GoogleFonts.poppins(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.navyDarkText,
+                                    color: context.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -334,7 +336,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.poppins(
                                     fontSize: 12,
-                                    color: AppColors.slateTextMuted,
+                                    color: context.textMuted,
                                   ),
                                 ),
                               ],
@@ -346,9 +348,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       return ListView.separated(
                         shrinkWrap: true,
                         itemCount: missions.length,
-                        separatorBuilder: (context, index) => const Divider(
+                        separatorBuilder: (context, index) => Divider(
                           height: 1,
-                          color: AppColors.slateBorder,
+                          color: context.borderColor,
                         ),
                         itemBuilder: (context, index) {
                           final item = missions[index];
@@ -374,7 +376,11 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? AppColors.brandBlue
-                                    : AppColors.rewardAmberPastel,
+                                    : (context.isDarkMode
+                                        ? AppColors.rewardAmber.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : AppColors.rewardAmberPastel),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -393,21 +399,21 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                     ? FontWeight.w700
                                     : FontWeight.w600,
                                 color: isSelected
-                                    ? AppColors.brandBlue
-                                    : AppColors.navyDarkText,
+                                    ? context.brandColor
+                                    : context.textPrimary,
                               ),
                             ),
                             subtitle: Text(
                               '${item.destinationName} • +${item.xpEarned} XP',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.slateTextMuted,
+                                color: context.textMuted,
                               ),
                             ),
                             trailing: isSelected
-                                ? const Icon(
+                                ? Icon(
                                     Icons.check_circle_rounded,
-                                    color: AppColors.brandBlue,
+                                    color: context.brandColor,
                                     size: 20,
                                   )
                                 : null,
@@ -469,7 +475,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -484,7 +490,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -497,8 +503,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         ? Icons.people_rounded
                         : Icons.lock_rounded,
                     color: opt == _selectedAudience
-                        ? AppColors.brandBlue
-                        : AppColors.slateTextMuted,
+                        ? context.brandColor
+                        : context.textMuted,
                   ),
                   title: Text(
                     opt,
@@ -508,14 +514,14 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           ? FontWeight.w700
                           : FontWeight.w500,
                       color: opt == _selectedAudience
-                          ? AppColors.brandBlue
-                          : AppColors.navyDarkText,
+                          ? context.brandColor
+                          : context.textPrimary,
                     ),
                   ),
                   trailing: opt == _selectedAudience
-                      ? const Icon(
+                      ? Icon(
                           Icons.check_circle_rounded,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         )
                       : null,
                   onTap: () {
@@ -588,7 +594,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -625,7 +631,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -641,7 +647,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateDivider,
+                    color: context.dividerColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -652,7 +658,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -660,7 +666,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 'Pilih foto dari penyimpanan perangkat atau ambil baru (Maksimal 4 foto)',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(height: 18),
@@ -670,10 +676,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     child: _buildPickerActionButton(
                       icon: Icons.photo_camera_rounded,
                       label: 'Kamera',
-                      textColor: AppColors.brandBlue,
-                      bgColor: AppColors.brandBluePastel.withValues(
-                        alpha: 0.35,
-                      ),
+                      textColor: context.brandColor,
+                      bgColor: context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel.withValues(
+                              alpha: 0.35,
+                            ),
                       borderColor: AppColors.brandBlue.withValues(alpha: 0.4),
                       onTap: () async {
                         AppNav.pop(sheetContext);
@@ -696,9 +704,11 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       icon: Icons.photo_library_rounded,
                       label: 'Galeri HP',
                       textColor: AppColors.successGreen,
-                      bgColor: AppColors.successGreenPastel.withValues(
-                        alpha: 0.35,
-                      ),
+                      bgColor: context.isDarkMode
+                          ? AppColors.successGreen.withValues(alpha: 0.16)
+                          : AppColors.successGreenPastel.withValues(
+                              alpha: 0.35,
+                            ),
                       borderColor: AppColors.successGreen.withValues(
                         alpha: 0.4,
                       ),
@@ -723,10 +733,14 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     child: _buildPickerActionButton(
                       icon: Icons.folder_open_rounded,
                       label: 'Media / File',
-                      textColor: AppColors.rewardAmberDark,
-                      bgColor: AppColors.rewardAmberPastel.withValues(
-                        alpha: 0.45,
-                      ),
+                      textColor: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberDark,
+                      bgColor: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                          : AppColors.rewardAmberPastel.withValues(
+                              alpha: 0.45,
+                            ),
                       borderColor: AppColors.rewardAmber.withValues(alpha: 0.4),
                       onTap: () async {
                         AppNav.pop(sheetContext);
@@ -813,14 +827,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
   void _showBadgePickerSheet() {
     final badges = ref.read(feedEarnedBadgesProvider);
-    showViajaBottomSheet<void>(
+    showViajaAdaptivePicker<void>(
       context: context,
-      constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      maxDialogWidth: 480,
       builder: (sheetContext) => SafeArea(
         top: false,
         child: ConstrainedBox(
@@ -838,7 +847,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     width: 44,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.slateDivider,
+                      color: context.dividerColor,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -849,7 +858,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -857,7 +866,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   'Pilih lencana yang sudah kamu raih untuk dibagikan ke Feeds',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -867,10 +876,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     child: Center(
                       child: Column(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.military_tech_outlined,
                             size: 44,
-                            color: AppColors.slateTextLight,
+                            color: context.textMuted,
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -878,7 +887,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -887,7 +896,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             textAlign: TextAlign.center,
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -899,9 +908,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: badges.length,
-                      separatorBuilder: (context, index) => const Divider(
+                      separatorBuilder: (context, index) => Divider(
                         height: 1,
-                        color: AppColors.slateBorder,
+                        color: context.borderColor,
                       ),
                       itemBuilder: (context, index) {
                         final badge = badges[index];
@@ -922,8 +931,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                   ? FontWeight.w700
                                   : FontWeight.w600,
                               color: isSelected
-                                  ? AppColors.brandBlue
-                                  : AppColors.navyDarkText,
+                                  ? context.brandColor
+                                  : context.textPrimary,
                             ),
                           ),
                           subtitle: Padding(
@@ -943,7 +952,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.poppins(
                                       fontSize: 11,
-                                      color: AppColors.slateTextMuted,
+                                      color: context.textMuted,
                                     ),
                                   ),
                                 ),
@@ -951,9 +960,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             ),
                           ),
                           trailing: isSelected
-                              ? const Icon(
+                              ? Icon(
                                   Icons.check_circle_rounded,
-                                  color: AppColors.brandBlue,
+                                  color: context.brandColor,
                                   size: 20,
                                 )
                               : null,
@@ -982,7 +991,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     showViajaDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: dialogContext.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
           constraints: ResponsiveLayout.dialogConstraints(
@@ -1010,7 +1019,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
+                    color: dialogContext.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1019,7 +1028,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: dialogContext.textMuted,
                     height: 1.4,
                   ),
                 ),
@@ -1143,13 +1152,17 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     return DiscardChangesGuard(
       hasChanges: _hasChanges,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: AppColors.cardWhite,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+        value: SystemUiOverlayStyle(
+          statusBarColor: context.cardBg,
+          statusBarIconBrightness: context.isDarkMode
+              ? Brightness.light
+              : Brightness.dark,
+          statusBarBrightness: context.isDarkMode
+              ? Brightness.dark
+              : Brightness.light,
         ),
         child: Scaffold(
-          backgroundColor: AppColors.pageBackground,
+          backgroundColor: context.pageBg,
           body: Column(
             children: [
               _buildHeader(context),
@@ -1190,9 +1203,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        border: Border(bottom: BorderSide(color: context.dividerColor)),
       ),
       padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 14),
       child: ResponsiveCenter(
@@ -1201,8 +1214,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           children: [
             FeedBackButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              backgroundColor: AppColors.pageBackground,
-              iconColor: AppColors.slateTextDark,
+              backgroundColor: context.pageBg,
+              iconColor: context.textPrimary,
               isCircle: true,
               iconSize: 22,
             ),
@@ -1215,7 +1228,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 style: GoogleFonts.poppins(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
+                  color: context.textPrimary,
                 ),
               ),
             ),
@@ -1230,8 +1243,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     : 'GPS tidak aktif atau izin lokasi belum diberikan. Kamu tetap dapat memilih atau mengetik lokasi secara manual.',
                 Icons.gps_fixed_rounded,
                 resolvedLocation.hasGpsFix
-                    ? AppColors.brandBlue
-                    : AppColors.slateTextMuted,
+                    ? context.brandColor
+                    : context.textMuted,
               ),
               borderRadius: BorderRadius.circular(999),
               child: Container(
@@ -1241,8 +1254,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 ),
                 decoration: BoxDecoration(
                   color: resolvedLocation.hasGpsFix
-                      ? AppColors.brandBluePastel
-                      : AppColors.pageBackground,
+                      ? (context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel)
+                      : context.pageBg,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
@@ -1253,8 +1268,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       height: 6,
                       decoration: BoxDecoration(
                         color: resolvedLocation.hasGpsFix
-                            ? AppColors.brandBlue
-                            : AppColors.slateTextMuted,
+                            ? context.brandColor
+                            : context.textMuted,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -1265,8 +1280,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: resolvedLocation.hasGpsFix
-                            ? AppColors.brandBlueDark
-                            : AppColors.slateTextMuted,
+                            ? (context.isDarkMode
+                                ? context.brandColor
+                                : AppColors.brandBlueDark)
+                            : context.textMuted,
                       ),
                     ),
                   ],
@@ -1294,7 +1311,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -1314,7 +1331,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   'Profil Penjelajah',
                   'Kamu sedang membuat postingan sebagai ${profile.name} (Level ${profile.level}). Postingan ini akan tampil di linimasa penjelajah.',
                   Icons.person_rounded,
-                  AppColors.brandBlue,
+                  context.brandColor,
                 ),
                 borderRadius: BorderRadius.circular(24),
                 child: FeedAvatar(imagePath: profile.avatarPath, size: 40),
@@ -1334,7 +1351,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             style: GoogleFonts.poppins(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -1345,7 +1362,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.brandBluePastel,
+                            color: context.isDarkMode
+                                ? AppColors.brandBlue.withValues(alpha: 0.16)
+                                : AppColors.brandBluePastel,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -1353,7 +1372,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             style: GoogleFonts.poppins(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.brandBlueDark,
+                              color: context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.brandBlueDark,
                             ),
                           ),
                         ),
@@ -1373,7 +1394,11 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.rewardAmberPastel,
+                                color: context.isDarkMode
+                                    ? AppColors.rewardAmber.withValues(
+                                        alpha: 0.16,
+                                      )
+                                    : AppColors.rewardAmberPastel,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
@@ -1383,7 +1408,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                 style: GoogleFonts.poppins(
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.rewardAmberDark,
+                                  color: context.isDarkMode
+                                      ? AppColors.rewardAmber
+                                      : AppColors.rewardAmberDark,
                                 ),
                               ),
                             ),
@@ -1401,16 +1428,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pageBackground,
+                          color: context.pageBg,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.public_rounded,
                               size: 12,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -1418,14 +1445,18 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               style: GoogleFonts.poppins(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlueDark,
+                                color: context.isDarkMode
+                                    ? context.brandColor
+                                    : AppColors.brandBlueDark,
                               ),
                             ),
                             const SizedBox(width: 2),
-                            const Icon(
+                            Icon(
                               Icons.keyboard_arrow_down_rounded,
                               size: 14,
-                              color: AppColors.brandBlueDark,
+                              color: context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.brandBlueDark,
                             ),
                           ],
                         ),
@@ -1443,29 +1474,29 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
             minLines: 3,
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
             decoration: InputDecoration(
               hintText: 'Ceritakan momen perjalananmu...',
               hintStyle: GoogleFonts.poppins(
                 fontSize: 13,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
               contentPadding: const EdgeInsets.all(14),
               filled: true,
-              fillColor: AppColors.pageBackground,
+              fillColor: context.pageBg,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(
-                  color: AppColors.brandBlue,
+                borderSide: BorderSide(
+                  color: context.brandColor,
                   width: 1.5,
                 ),
               ),
@@ -1490,13 +1521,15 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.brandBluePastel
-                            : AppColors.pageBackground,
+                            ? (context.isDarkMode
+                                ? AppColors.brandBlue.withValues(alpha: 0.16)
+                                : AppColors.brandBluePastel)
+                            : context.pageBg,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.brandBlue
-                              : AppColors.slateBorder,
+                              ? context.brandColor
+                              : context.borderColor,
                         ),
                       ),
                       child: Text(
@@ -1505,8 +1538,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: isSelected
-                              ? AppColors.brandBlueDark
-                              : AppColors.slateTextMedium,
+                              ? (context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.brandBlueDark)
+                              : context.textSecondary,
                         ),
                       ),
                     ),
@@ -1532,7 +1567,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: color.withValues(alpha: 0.35)),
           boxShadow: [
@@ -1573,7 +1608,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -1597,7 +1632,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     style: GoogleFonts.poppins(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.navyDarkText,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -1610,7 +1645,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                      color: context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
@@ -1618,7 +1655,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.brandBlueDark,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark,
                       ),
                     ),
                   ),
@@ -1636,10 +1675,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   horizontal: 14,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.pageBackground,
+                  color: context.pageBg,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFF93C5FD),
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.45)
+                        : const Color(0xFF93C5FD),
                     width: 1.2,
                   ),
                 ),
@@ -1648,14 +1689,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: const BoxDecoration(
-                        color: AppColors.brandBluePastel,
+                      decoration: BoxDecoration(
+                        color: context.isDarkMode
+                            ? AppColors.brandBlue.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.add_photo_alternate_rounded,
                         size: 28,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -1665,7 +1708,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1676,7 +1719,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
                           fontSize: 11.5,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -1860,7 +1903,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
+                          color: context.cardBg,
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
@@ -1890,7 +1933,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.navyDarkText,
+                                  color: context.textPrimary,
                                 ),
                               ),
                             ),
@@ -1901,7 +1944,11 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.rewardAmberPastel,
+                                color: context.isDarkMode
+                                    ? AppColors.rewardAmber.withValues(
+                                        alpha: 0.16,
+                                      )
+                                    : AppColors.rewardAmberPastel,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -1909,7 +1956,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                 style: GoogleFonts.poppins(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.rewardAmberDark,
+                                  color: context.isDarkMode
+                                      ? AppColors.rewardAmber
+                                      : AppColors.rewardAmberDark,
                                 ),
                               ),
                             ),
@@ -1945,8 +1994,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isCurrent
-                                ? AppColors.brandBlue
-                                : AppColors.slateBorder,
+                                ? context.brandColor
+                                : context.borderColor,
                             width: isCurrent ? 2 : 1,
                           ),
                         ),
@@ -1969,9 +2018,11 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel.withValues(
-                          alpha: 0.35,
-                        ),
+                        color: context.isDarkMode
+                            ? AppColors.brandBlue.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel.withValues(
+                                alpha: 0.35,
+                              ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: AppColors.brandBlue.withValues(alpha: 0.4),
@@ -1980,17 +2031,17 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.add_rounded,
                             size: 20,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                           Text(
                             '+Foto',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                           ),
                         ],
@@ -2024,7 +2075,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.missionPurplePastel.withValues(alpha: 0.35),
+          color: context.isDarkMode
+              ? AppColors.missionPurple.withValues(alpha: 0.16)
+              : AppColors.missionPurplePastel.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: AppColors.missionPurple.withValues(alpha: 0.4),
@@ -2063,7 +2116,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -2091,7 +2144,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   style: GoogleFonts.poppins(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                 ),
                 if (showBonusXp)
@@ -2109,16 +2162,20 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.rewardAmberPastel,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.star_rounded,
                             size: 14,
-                            color: AppColors.rewardAmberDark,
+                            color: context.isDarkMode
+                                ? AppColors.rewardAmber
+                                : AppColors.rewardAmberDark,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
@@ -2129,7 +2186,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               style: GoogleFonts.poppins(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.rewardAmberDark,
+                                color: context.isDarkMode
+                                    ? AppColors.rewardAmber
+                                    : AppColors.rewardAmberDark,
                               ),
                             ),
                           ),
@@ -2149,7 +2208,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.pageBackground,
+                  color: context.pageBg,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -2157,8 +2216,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     Container(
                       width: 38,
                       height: 38,
-                      decoration: const BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
+                      decoration: BoxDecoration(
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.rewardAmberPastel,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -2180,15 +2241,15 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                   style: GoogleFonts.poppins(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.navyDarkText,
+                                    color: context.textPrimary,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Icon(
+                              Icon(
                                 Icons.keyboard_arrow_right_rounded,
                                 size: 16,
-                                color: AppColors.slateTextMuted,
+                                color: context.textMuted,
                               ),
                             ],
                           ),
@@ -2197,7 +2258,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             'Lencana verifikasi rute & bonus +$_missionXp XP',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -2230,7 +2291,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.pageBackground,
+                color: context.pageBg,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -2238,14 +2299,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   Container(
                     width: 38,
                     height: 38,
-                    decoration: const BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                    decoration: BoxDecoration(
+                      color: context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.location_on_rounded,
                       size: 19,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -2261,8 +2324,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: _selectedLocation.isNotEmpty
-                                ? AppColors.navyDarkText
-                                : AppColors.slateTextMuted,
+                                ? context.textPrimary
+                                : context.textMuted,
                           ),
                         ),
                         if (_selectedSpot.isNotEmpty ||
@@ -2272,7 +2335,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             _selectedSpot.isNotEmpty ? _selectedSpot : 'Ketuk untuk memilih destinasi atau mengetik lokasi',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -2285,16 +2348,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.brandBlue),
+                      border: Border.all(color: context.brandColor),
                     ),
                     child: Text(
                       _selectedLocation.isNotEmpty ? 'Ubah' : 'Pilih',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ),
                   ),
@@ -2569,7 +2632,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.slateDivider,
+              color: context.dividerColor,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -2579,7 +2642,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -2587,7 +2650,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             'Cari daerah, kota, atau destinasi mana saja',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 12),
@@ -2596,25 +2659,25 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             controller: _searchController,
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
             onChanged: _onSearchChanged,
             decoration: InputDecoration(
               hintText: 'Cari kota, daerah, atau destinasi...',
               hintStyle: GoogleFonts.poppins(
                 fontSize: 13,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.search_rounded,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
                 size: 20,
               ),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.clear_rounded,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                         size: 18,
                       ),
                       onPressed: () {
@@ -2628,19 +2691,19 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
                 vertical: 10,
               ),
               filled: true,
-              fillColor: AppColors.pageBackgroundAlt,
+              fillColor: context.subtleBg,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(
-                  color: AppColors.brandBlue,
+                borderSide: BorderSide(
+                  color: context.brandColor,
                   width: 1.5,
                 ),
               ),
@@ -2652,15 +2715,17 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppColors.slateBorder),
+                side: BorderSide(color: context.borderColor),
               ),
-              leading: const CircleAvatar(
+              leading: CircleAvatar(
                 radius: 18,
-                backgroundColor: AppColors.brandBluePastel,
+                backgroundColor: context.isDarkMode
+                    ? AppColors.brandBlue.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
                 child: Icon(
                   Icons.edit_location_alt_rounded,
                   size: 18,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
               title: Text(
@@ -2668,7 +2733,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
               onTap: () => widget.onSelectCustom(_searchController.text.trim()),
@@ -2693,7 +2758,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           ?trailing,
@@ -2710,12 +2775,16 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.brandBlue : AppColors.brandBluePastel,
+          color: isSelected
+              ? AppColors.brandBlue
+              : (context.isDarkMode
+                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel),
           shape: BoxShape.circle,
         ),
         child: Icon(
           isHistory ? Icons.history_rounded : Icons.travel_explore_rounded,
-          color: isSelected ? AppColors.cardWhite : AppColors.brandBlue,
+          color: isSelected ? AppColors.cardWhite : context.brandColor,
           size: 18,
         ),
       ),
@@ -2724,7 +2793,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
         style: GoogleFonts.poppins(
           fontSize: 13,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-          color: isSelected ? AppColors.brandBlue : AppColors.navyDarkText,
+          color: isSelected ? context.brandColor : context.textPrimary,
         ),
       ),
       subtitle: place.subtitle.isNotEmpty
@@ -2732,14 +2801,14 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               place.subtitle,
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             )
           : null,
       trailing: isSelected
-          ? const Icon(
+          ? Icon(
               Icons.check_circle_rounded,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
               size: 20,
             )
           : null,
@@ -2774,12 +2843,16 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.brandBlue : AppColors.brandBluePastel,
+          color: isSelected
+              ? AppColors.brandBlue
+              : (context.isDarkMode
+                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel),
           shape: BoxShape.circle,
         ),
         child: Icon(
           Icons.location_on_rounded,
-          color: isSelected ? AppColors.cardWhite : AppColors.brandBlue,
+          color: isSelected ? AppColors.cardWhite : context.brandColor,
           size: 18,
         ),
       ),
@@ -2788,20 +2861,20 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
         style: GoogleFonts.poppins(
           fontSize: 13,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-          color: isSelected ? AppColors.brandBlue : AppColors.navyDarkText,
+          color: isSelected ? context.brandColor : context.textPrimary,
         ),
       ),
       subtitle: Text(
         spot,
         style: GoogleFonts.poppins(
           fontSize: 11,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
       trailing: isSelected
-          ? const Icon(
+          ? Icon(
               Icons.check_circle_rounded,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
               size: 20,
             )
           : null,
@@ -2821,15 +2894,15 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
         !_isLoadingGeo &&
         _geoPlaces.isEmpty &&
         history.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(strokeWidth: 2.5),
-            SizedBox(height: 12),
+            const CircularProgressIndicator(strokeWidth: 2.5),
+            const SizedBox(height: 12),
             Text(
               'Memuat lokasi...',
-              style: TextStyle(fontSize: 12, color: AppColors.slateTextMuted),
+              style: TextStyle(fontSize: 12, color: context.textMuted),
             ),
           ],
         ),
@@ -2849,7 +2922,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
             ),
           ),
@@ -2858,7 +2931,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
       for (var i = 0; i < history.length && i < 5; i++) {
         children.add(_buildGeoPlaceTile(history[i], isHistory: true));
         if (i < history.length - 1 && i < 4) {
-          children.add(const Divider(height: 1, color: AppColors.slateBorder));
+          children.add(Divider(height: 1, color: context.borderColor));
         }
       }
       children.add(const SizedBox(height: 8));
@@ -2873,12 +2946,12 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -2886,7 +2959,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
                   'Mencari daerah & tempat...',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -2899,10 +2972,10 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.wifi_off_rounded,
                   size: 18,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -2910,7 +2983,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
                     'Pencarian lokasi gagal. Periksa koneksi internet.',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
@@ -2926,7 +2999,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               'Lokasi tidak ditemukan di peta. Coba kata kunci lain atau pilih teks kustom di atas.',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ),
@@ -2936,7 +3009,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
           children.add(_buildGeoPlaceTile(_geoPlaces[i], isHistory: false));
           if (i < _geoPlaces.length - 1) {
             children.add(
-              const Divider(height: 1, color: AppColors.slateBorder),
+              Divider(height: 1, color: context.borderColor),
             );
           }
         }
@@ -2950,7 +3023,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             'Ketik minimal ${GeoSearchService.minQueryLength} huruf untuk mencari daerah atau tempat mana saja.',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
         ),
@@ -2962,7 +3035,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
       for (var i = 0; i < _destinations.length; i++) {
         children.add(_buildDestinationTile(_destinations[i]));
         if (i < _destinations.length - 1) {
-          children.add(const Divider(height: 1, color: AppColors.slateBorder));
+          children.add(Divider(height: 1, color: context.borderColor));
         }
       }
       if (_isLoadingMore) {
@@ -2995,7 +3068,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -3020,10 +3093,10 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.search_off_rounded,
               size: 48,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
             const SizedBox(height: 8),
             Text(
@@ -3031,7 +3104,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -3039,7 +3112,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               'Ketik nama kota, kecamatan, atau destinasi lain',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -3057,7 +3130,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               '© OpenStreetMap contributors',
               style: GoogleFonts.poppins(
                 fontSize: 10,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
               ),
             ),
           ),

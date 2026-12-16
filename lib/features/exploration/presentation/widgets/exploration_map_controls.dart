@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class ExplorationMapControls extends StatelessWidget {
   final VoidCallback onMyLocationTap;
@@ -25,7 +26,7 @@ class ExplorationMapControls extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -35,10 +36,10 @@ class ExplorationMapControls extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.my_location_rounded,
               size: 20,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
           ),
           ),
@@ -53,7 +54,7 @@ class ExplorationMapControls extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -63,10 +64,10 @@ class ExplorationMapControls extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.layers_rounded,
               size: 20,
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
             ),
           ),
           ),

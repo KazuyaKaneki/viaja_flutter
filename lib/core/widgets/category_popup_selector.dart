@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/data/category_visuals.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
@@ -65,8 +66,9 @@ class CategoryPopupSelector<T> extends StatelessWidget {
   }
 
   Future<void> _openPopup(BuildContext context) async {
-    final result = await showViajaDialog<List<T>>(
+    final result = await showViajaAdaptivePicker<List<T>>(
       context: context,
+      maxDialogWidth: 460,
       builder: (context) => _CategoryPopupDialog<T>(
         options: options,
         selectedValues: selectedValues,
@@ -98,19 +100,19 @@ class CategoryPopupSelector<T> extends StatelessWidget {
             height: 32,
             decoration: BoxDecoration(
               color: activeVisual == null
-                  ? AppColors.cardWhite
+                  ? context.cardBg
                   : activeVisual.color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: activeVisual == null
-                    ? AppColors.slateDivider
+                    ? context.dividerColor
                     : activeVisual.color.withValues(alpha: 0.45),
               ),
             ),
             child: Icon(
               activeVisual?.icon ?? Icons.filter_alt_outlined,
               size: 18,
-              color: activeVisual?.color ?? AppColors.slateTextDark,
+              color: activeVisual?.color ?? context.textPrimary,
             ),
           ),
         ),
@@ -127,7 +129,7 @@ class CategoryPopupSelector<T> extends StatelessWidget {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.slateBorder),
+          borderSide: BorderSide(color: context.borderColor),
         ),
       ),
       child: InkWell(
@@ -139,10 +141,10 @@ class CategoryPopupSelector<T> extends StatelessWidget {
               child: selectedOptions.isEmpty
                   ? Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.sell_outlined,
                           size: 16,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -150,8 +152,8 @@ class CategoryPopupSelector<T> extends StatelessWidget {
                             emptyLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.slateTextMuted,
+                            style: TextStyle(
+                              color: context.textMuted,
                               fontSize: 13,
                             ),
                           ),
@@ -184,8 +186,8 @@ class CategoryPopupSelector<T> extends StatelessWidget {
               Icons.tune_rounded,
               size: 18,
               color: selectedOptions.isEmpty
-                  ? AppColors.slateTextMuted
-                  : AppColors.brandBlue,
+                  ? context.textMuted
+                  : context.brandColor,
             ),
           ],
         ),
@@ -233,35 +235,46 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredOptions;
-    return Dialog(
-      backgroundColor: AppColors.cardWhite,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 560),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
-              child: Row(
-                children: [
+    final isPopup = ResponsiveLayout.isTabletOrDesktop(context);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!isPopup) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: context.dividerColor,
+                borderRadius: BorderRadius.circular(100),
+              ),
+            ),
+          ),
+        ],
+        // Header
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, isPopup ? 18 : 14, 12, 14),
+          child: Row(
+            children: [
                   Container(
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: AppColors.brandBlue.withValues(alpha: 0.1),
+                      color: context.brandColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.brandBlue.withValues(alpha: 0.2),
+                        color: context.brandColor.withValues(alpha: 0.2),
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.sell_rounded,
                       size: 18,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -269,12 +282,12 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Pilih Kategori',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -282,9 +295,9 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                           widget.multiSelect
                               ? 'Klik satu atau beberapa kategori'
                               : 'Klik salah satu kategori',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ],
@@ -293,13 +306,13 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                   IconButton(
                     onPressed: () => AppNav.pop(context),
                     icon: const Icon(Icons.close_rounded),
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     tooltip: 'Tutup',
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.slateDivider),
+            Divider(height: 1, color: context.dividerColor),
 
             // Search & toolbar
             if (widget.options.isNotEmpty)
@@ -313,14 +326,14 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: 'Cari kategori...',
-                        hintStyle: const TextStyle(
+                        hintStyle: TextStyle(
                           fontSize: 13,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.search_rounded,
                           size: 18,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -328,14 +341,14 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.slateBorder,
+                          borderSide: BorderSide(
+                            color: context.borderColor,
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.slateBorder,
+                          borderSide: BorderSide(
+                            color: context.borderColor,
                           ),
                         ),
                       ),
@@ -353,22 +366,22 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                               ),
                             ),
                             backgroundColor: _selected.isEmpty
-                                ? AppColors.brandBlue.withValues(alpha: 0.12)
-                                : AppColors.cardWhite,
+                                ? context.brandColor.withValues(alpha: 0.12)
+                                : context.cardBg,
                             side: BorderSide(
                               color: _selected.isEmpty
-                                  ? AppColors.brandBlue
-                                  : AppColors.slateBorder,
+                                  ? context.brandColor
+                                  : context.borderColor,
                             ),
                             onPressed: () => setState(_selected.clear),
                           ),
                           const Spacer(),
                           Text(
                             '${_selected.length} dipilih',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -381,27 +394,27 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
             // Clickable Category Chips Grid
             Flexible(
               child: widget.options.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
                       child: Center(
                         child: Text(
                           'Tidak ada kategori',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
                     )
                   : filtered.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
                       child: Center(
                         child: Text(
                           'Tidak ada kategori yang cocok',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -439,7 +452,7 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
 
             // Footer
             if (widget.multiSelect) ...[
-              const Divider(height: 1, color: AppColors.slateDivider),
+              Divider(height: 1, color: context.dividerColor),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Row(
@@ -460,7 +473,17 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
               ),
             ],
           ],
-        ),
+        );
+
+    if (isPopup) {
+      return content;
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: screenHeight * 0.82),
+        child: content,
       ),
     );
   }
@@ -490,7 +513,7 @@ class _PopupCategoryChip<T> extends StatelessWidget {
     );
 
     return Material(
-      color: selected ? color.withValues(alpha: 0.12) : AppColors.cardWhite,
+      color: selected ? color.withValues(alpha: 0.12) : context.cardBg,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -500,7 +523,7 @@ class _PopupCategoryChip<T> extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? color : AppColors.slateBorder,
+              color: selected ? color : context.borderColor,
               width: selected ? 1.5 : 1.0,
             ),
           ),
@@ -523,8 +546,8 @@ class _PopupCategoryChip<T> extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   color: option.enabled
-                      ? AppColors.slateTextDark
-                      : AppColors.slateTextMuted,
+                      ? context.textPrimary
+                      : context.textMuted,
                 ),
               ),
               if (selected) ...[

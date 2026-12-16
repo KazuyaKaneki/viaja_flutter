@@ -24,6 +24,26 @@ class ContributorRepository {
           .where((option) => option.id > 0)
           .toList();
 
+  Future<({List<DestinationOption> items, bool hasMore})>
+  fetchDestinationOptionsPage({
+    String search = '',
+    int page = 1,
+    int perPage = 10,
+  }) async {
+    final result = await _api.fetchDestinationOptionsPage(
+      search: search,
+      page: page,
+      perPage: perPage,
+    );
+    return (
+      items: result.items
+          .map(DestinationOption.fromJson)
+          .where((option) => option.id > 0)
+          .toList(),
+      hasMore: result.hasMore,
+    );
+  }
+
   Future<List<DestinationCategory>> fetchCategories() async =>
       (await _api.fetchCategories()).map(DestinationCategory.fromJson).toList();
 

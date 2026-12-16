@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_events_view.dart';
@@ -71,14 +72,14 @@ class _ContributorManageParticipantsViewState
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           Text(
             '${all.length} peserta · $finished menemukan semua kode',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -137,14 +138,29 @@ class _ParticipantTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final avatar = participant.avatarUrl;
+    final avatarFallback = Container(
+      width: 40,
+      height: 40,
+      color: context.isDarkMode
+          ? context.brandColor.withValues(alpha: 0.16)
+          : AppColors.brandBluePastel,
+      alignment: Alignment.center,
+      child: Text(
+        participant.name.characters.first.toUpperCase(),
+        style: GoogleFonts.poppins(
+          fontWeight: FontWeight.w700,
+          color: context.brandColor,
+        ),
+      ),
+    );
     return Container(
       key: ValueKey('participant-${participant.userId}'),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         children: [
@@ -156,33 +172,9 @@ class _ParticipantTile extends StatelessWidget {
                     height: 40,
                     fit: BoxFit.cover,
                     webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-                    errorBuilder: (_, _, _) => Container(
-                      width: 40,
-                      height: 40,
-                      color: AppColors.brandBluePastel,
-                      alignment: Alignment.center,
-                      child: Text(
-                        participant.name.characters.first.toUpperCase(),
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandBlue,
-                        ),
-                      ),
-                    ),
+                    errorBuilder: (_, _, _) => avatarFallback,
                   )
-                : Container(
-                    width: 40,
-                    height: 40,
-                    color: AppColors.brandBluePastel,
-                    alignment: Alignment.center,
-                    child: Text(
-                      participant.name.characters.first.toUpperCase(),
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.brandBlue,
-                      ),
-                    ),
-                  ),
+                : avatarFallback,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -202,7 +194,7 @@ class _ParticipantTile extends StatelessWidget {
                   'Kode terakhir ${contributorDateText(participant.lastClaimedAt)}',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textSecondary,
                   ),
                 ),
               ],

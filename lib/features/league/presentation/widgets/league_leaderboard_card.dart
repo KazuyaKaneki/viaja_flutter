@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/league/domain/models/league_standing.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_avatar.dart';
@@ -45,16 +46,18 @@ class LeagueLeaderboardCard extends StatelessWidget {
       key: const ValueKey('league-leaderboard-card'),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.brandBlue.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.borderColor),
+        boxShadow: context.isDarkMode
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.brandBlue.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(children: children),
     );
@@ -93,14 +96,16 @@ class _LeagueLeaderboardRow extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.leagueRankText,
+                  color: context.isDarkMode
+                      ? context.brandColor
+                      : AppColors.leagueRankText,
                 ),
               ),
             ),
             LeagueAvatar(
               participant: participant,
               size: 44,
-              borderColor: isUser ? AppColors.brandBlue : AppColors.slateBorder,
+              borderColor: isUser ? context.brandColor : context.borderColor,
               borderWidth: isUser ? 2 : 1,
               badgeSize: 17,
             ),
@@ -118,8 +123,10 @@ class _LeagueLeaderboardRow extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: isUser ? FontWeight.w700 : FontWeight.w600,
                       color: isUser
-                          ? AppColors.leagueRankText
-                          : AppColors.slateTextDark,
+                          ? (context.isDarkMode
+                                ? context.brandColor
+                                : AppColors.leagueRankText)
+                          : context.textPrimary,
                     ),
                   ),
                   if (isUser)
@@ -130,7 +137,9 @@ class _LeagueLeaderboardRow extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.leagueAccentTextDeep,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.leagueAccentTextDeep,
                       ),
                     ),
                 ],
@@ -143,8 +152,10 @@ class _LeagueLeaderboardRow extends StatelessWidget {
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: isUser
-                    ? AppColors.leagueRankText
-                    : AppColors.slateTextDark,
+                    ? (context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.leagueRankText)
+                    : context.textPrimary,
               ),
             ),
           ],
@@ -157,21 +168,25 @@ class _LeagueLeaderboardRow extends StatelessWidget {
       margin: isUser ? const EdgeInsets.symmetric(vertical: 4) : null,
       decoration: isUser
           ? BoxDecoration(
-              color: AppColors.brandBluePastel,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               borderRadius: radius,
-              border: Border.all(color: AppColors.brandBlue, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.brandBlue.withValues(alpha: 0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              border: Border.all(color: context.brandColor, width: 2),
+              boxShadow: context.isDarkMode
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: AppColors.brandBlue.withValues(alpha: 0.12),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             )
           : BoxDecoration(
               border: showBottomBorder
-                  ? const Border(
-                      bottom: BorderSide(color: AppColors.slateBorder),
+                  ? Border(
+                      bottom: BorderSide(color: context.borderColor),
                     )
                   : null,
             ),
@@ -206,17 +221,25 @@ class LeaguePromotionDivider extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.leaguePromotionPillBackground,
+              color: context.isDarkMode
+                  ? AppColors.successGreen.withValues(alpha: 0.16)
+                  : AppColors.leaguePromotionPillBackground,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AppColors.leaguePromotionPillBorder),
+              border: Border.all(
+                color: context.isDarkMode
+                    ? AppColors.successGreen.withValues(alpha: 0.4)
+                    : AppColors.leaguePromotionPillBorder,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.keyboard_arrow_up_rounded,
                   size: 16,
-                  color: AppColors.leaguePromotionPillText,
+                  color: context.isDarkMode
+                      ? const Color(0xFF4ADE80)
+                      : AppColors.leaguePromotionPillText,
                 ),
                 const SizedBox(width: 2),
                 Text(
@@ -224,7 +247,9 @@ class LeaguePromotionDivider extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.leaguePromotionPillText,
+                    color: context.isDarkMode
+                        ? const Color(0xFF4ADE80)
+                        : AppColors.leaguePromotionPillText,
                   ),
                 ),
               ],

@@ -254,12 +254,38 @@ class FeedsApiService {
     return _client.post(ApiConstants.userFollow(userId));
   }
 
-  Future<dynamic> getFollowers(String userId) async {
-    return _client.get(ApiConstants.userFollowers(userId));
+  Future<dynamic> getFollowers(
+    String userId, {
+    int page = 1,
+    int perPage = 15,
+    String? search,
+  }) async {
+    return _client.get(
+      ApiConstants.userFollowers(userId),
+      queryParameters: {
+        'page': page,
+        'per_page': perPage,
+        if (search != null && search.trim().isNotEmpty)
+          'search': search.trim(),
+      },
+    );
   }
 
-  Future<dynamic> getFollowing(String userId) async {
-    return _client.get(ApiConstants.userFollowing(userId));
+  Future<dynamic> getFollowing(
+    String userId, {
+    int page = 1,
+    int perPage = 15,
+    String? search,
+  }) async {
+    return _client.get(
+      ApiConstants.userFollowing(userId),
+      queryParameters: {
+        'page': page,
+        'per_page': perPage,
+        if (search != null && search.trim().isNotEmpty)
+          'search': search.trim(),
+      },
+    );
   }
 
   /// GET /api/users/{id}/profile: another traveler's public profile.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -182,7 +183,7 @@ class _HeroButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
@@ -190,7 +191,13 @@ class _HeroButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, size: 20, color: AppColors.eventNavyStart),
+            child: Icon(
+              icon,
+              size: 20,
+              color: context.isDarkMode
+                  ? context.textPrimary
+                  : AppColors.eventNavyStart,
+            ),
           ),
         ),
       ),
@@ -225,13 +232,15 @@ class ExpeditionTicketCard extends StatelessWidget {
     final count = state.totalDestinations;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: AppColors.eventShadowNavy,
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.32)
+                : AppColors.eventShadowNavy,
             blurRadius: 24,
-            offset: Offset(0, 10),
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -296,11 +305,11 @@ class _TicketDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
+    return SizedBox(
       width: 14,
       child: EventHeroDashedLine(
         axis: Axis.vertical,
-        color: AppColors.slateBorderLight,
+        color: context.borderLight,
         dash: 4,
         gap: 4,
         thickness: 1,
@@ -314,18 +323,21 @@ class _TicketColumn extends StatelessWidget {
   final String caption;
   final String value;
   final String detail;
-  final Color accent;
+  final Color? accent;
 
   const _TicketColumn({
     required this.icon,
     required this.caption,
     required this.value,
     required this.detail,
-    this.accent = AppColors.eventNavyEnd,
+    this.accent,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveAccent =
+        accent ??
+        (context.isDarkMode ? context.brandColor : AppColors.eventNavyEnd);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
@@ -333,7 +345,7 @@ class _TicketColumn extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 15, color: accent),
+              Icon(icon, size: 15, color: effectiveAccent),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -343,7 +355,7 @@ class _TicketColumn extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -358,7 +370,7 @@ class _TicketColumn extends StatelessWidget {
               fontSize: 13,
               height: 1.25,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -369,7 +381,7 @@ class _TicketColumn extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               height: 1.3,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
         ],

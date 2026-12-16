@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class ExplorationRegionEmptyCard extends StatelessWidget {
   final String regionName;
@@ -31,9 +32,9 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowMedium,
@@ -48,15 +49,17 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
           Container(
             width: 68,
             height: 68,
-            decoration: const BoxDecoration(
-              color: AppColors.brandBluePastel,
+            decoration: BoxDecoration(
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               shape: BoxShape.circle,
             ),
-            child: const Center(
+            child: Center(
               child: Icon(
                 Icons.map_outlined,
                 size: 32,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
             ),
           ),
@@ -67,7 +70,7 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
@@ -78,7 +81,7 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
               height: 1.45,
             ),
           ),
@@ -118,21 +121,23 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
             child: ElevatedButton.icon(
               key: const ValueKey('region-empty-change-button'),
               onPressed: onChangeRegion,
-              icon: const Icon(
+              icon: Icon(
                 Icons.swap_horiz_rounded,
                 size: 16,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
               label: Text(
                 'Pilih Wilayah Lain',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandBluePastel,
+                backgroundColor: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
@@ -206,7 +207,7 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                 style: GoogleFonts.poppins(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -215,14 +216,16 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppColors.streakBodyText,
+                  color: context.textSecondary,
                   height: 1.5,
                 ),
               ),
               const SizedBox(height: 10),
               Center(
                 child: Material(
-                  color: AppColors.coastalSkySoft,
+                  color: context.isDarkMode
+                      ? context.subtleBg
+                      : AppColors.coastalSkySoft,
                   borderRadius: BorderRadius.circular(99),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(99),
@@ -237,7 +240,7 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                         style: GoogleFonts.poppins(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.coastalSkyDeep,
+                          color: context.brandColor,
                         ),
                       ),
                     ),
@@ -312,16 +315,19 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                       ),
                     ),
                   const SizedBox(height: 10),
-                  const AuthInfoCallout(
+                  AuthInfoCallout(
                     text:
                         'Periksa folder Spam atau Promosi bila email belum masuk.',
-                    backgroundColor: AppColors.pageBackgroundAlt,
-                    borderColor: AppColors.slateBorder,
-                    textColor: AppColors.streakBodyText,
+                    backgroundColor: context.subtleBg,
+                    borderColor: context.borderColor,
+                    textColor: context.textSecondary,
                     borderRadius: 12,
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ],
               ),

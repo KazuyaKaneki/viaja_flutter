@@ -1,29 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 /// Multi-layered vector alpine mountain illustration with a seamless snowbank base.
 class AlpineMountainIllustration extends StatelessWidget {
   final double height;
+  final Color? baseColor;
 
   const AlpineMountainIllustration({
     super.key,
     this.height = 220,
+    this.baseColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final resolvedBase = baseColor ?? context.cardBg;
     return SizedBox(
       width: double.infinity,
       height: height,
-      child: const ClipRect(
-        child: CustomPaint(painter: _AlpineMountainPainter()),
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _AlpineMountainPainter(
+            baseColor: resolvedBase,
+            isDark: isDark,
+          ),
+        ),
       ),
     );
   }
 }
 
 class _AlpineMountainPainter extends CustomPainter {
-  const _AlpineMountainPainter();
+  final Color baseColor;
+  final bool isDark;
+
+  const _AlpineMountainPainter({
+    required this.baseColor,
+    required this.isDark,
+  });
 
   static const double _designWidth = 390.0;
   static const double _designHeight = 220.0;
@@ -317,7 +333,14 @@ class _AlpineMountainPainter extends CustomPainter {
       ..lineTo(390, 222)
       ..lineTo(0, 222)
       ..close();
-    canvas.drawPath(snowDriftBack, Paint()..color = const Color(0xFFE3F3FE));
+    canvas.drawPath(
+      snowDriftBack,
+      Paint()
+        ..color = isDark
+            ? (Color.lerp(baseColor, const Color(0xFF38BDF8), 0.16) ??
+                  const Color(0xFF1B2E48))
+            : const Color(0xFFE3F3FE),
+    );
 
     final snowDriftSeam = Path()
       ..moveTo(0, 196)
@@ -326,7 +349,7 @@ class _AlpineMountainPainter extends CustomPainter {
       ..lineTo(390, 222)
       ..lineTo(0, 222)
       ..close();
-    canvas.drawPath(snowDriftSeam, Paint()..color = AppColors.white);
+    canvas.drawPath(snowDriftSeam, Paint()..color = baseColor);
 
     const fgSnow = [
       [86.0, 154.0, 2.0, 0.85],
@@ -347,5 +370,6 @@ class _AlpineMountainPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_AlpineMountainPainter oldDelegate) => false;
+  bool shouldRepaint(_AlpineMountainPainter oldDelegate) =>
+      oldDelegate.baseColor != baseColor || oldDelegate.isDark != isDark;
 }

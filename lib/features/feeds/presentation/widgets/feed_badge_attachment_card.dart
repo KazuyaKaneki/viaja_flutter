@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
@@ -106,18 +107,22 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return isHero ? _buildHero() : _buildCompact();
+    return isHero ? _buildHero(context) : _buildCompact(context);
   }
 
-  Widget _buildCompact() {
+  Widget _buildCompact(BuildContext context) {
     return Container(
       key: ValueKey('feed-badge-attachment-${badge.id}'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: BadgeVisualHelper.getBadgeBg(badge.iconKey),
+        color: context.isDarkMode
+            ? context.subtleBg
+            : BadgeVisualHelper.getBadgeBg(badge.iconKey),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: BadgeVisualHelper.getBadgeBorder(badge.iconKey),
+          color: context.isDarkMode
+              ? context.borderColor
+              : BadgeVisualHelper.getBadgeBorder(badge.iconKey),
         ),
       ),
       child: Row(
@@ -134,7 +139,7 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
                 Text(
@@ -144,7 +149,7 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                 ),
                 if (badge.progressLabel.isNotEmpty)
@@ -152,7 +157,7 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
                     'Progres ${badge.progressLabel}',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
               ],
@@ -186,15 +191,19 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHero() {
+  Widget _buildHero(BuildContext context) {
     return Container(
       key: ValueKey('feed-badge-attachment-${badge.id}'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
       decoration: BoxDecoration(
-        color: BadgeVisualHelper.getBadgeBg(badge.iconKey),
+        color: context.isDarkMode
+            ? context.subtleBg
+            : BadgeVisualHelper.getBadgeBg(badge.iconKey),
         border: Border.symmetric(
           horizontal: BorderSide(
-            color: BadgeVisualHelper.getBadgeBorder(badge.iconKey),
+            color: context.isDarkMode
+                ? context.borderColor
+                : BadgeVisualHelper.getBadgeBorder(badge.iconKey),
           ),
         ),
       ),
@@ -209,7 +218,7 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 2),
@@ -221,7 +230,7 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
           if (badge.location.isNotEmpty) ...[
@@ -233,7 +242,7 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -249,13 +258,13 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
                   icon: Icons.check_circle_rounded,
                   iconColor: AppColors.successGreen,
                   label: 'Progres ${badge.progressLabel}',
-                  backgroundColor: AppColors.cardWhite,
-                  textColor: AppColors.slateTextDark,
+                  backgroundColor: context.cardBg,
+                  textColor: context.textPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
                     vertical: 3,
                   ),
-                  border: Border.all(color: AppColors.slateBorder, width: 0.8),
+                  border: Border.all(color: context.borderColor, width: 0.8),
                 ),
             ],
           ),

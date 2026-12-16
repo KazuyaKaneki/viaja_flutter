@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 
 class StreakStatCards extends StatelessWidget {
@@ -11,6 +12,7 @@ class StreakStatCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -20,10 +22,18 @@ class StreakStatCards extends StatelessWidget {
               key: const ValueKey('streak-stat-active-days'),
               value: '${state.activeDaysThisMonth}',
               label: 'Hari aktif bulan ini',
-              background: AppColors.streakPeach,
-              border: AppColors.streakPeachBorder,
-              valueColor: AppColors.streakPeachText,
-              labelColor: AppColors.streakPeachText,
+              background: isDark
+                  ? AppColors.streakOrange.withValues(alpha: 0.16)
+                  : AppColors.streakPeach,
+              border: isDark
+                  ? AppColors.streakOrange.withValues(alpha: 0.35)
+                  : AppColors.streakPeachBorder,
+              valueColor: isDark
+                  ? const Color(0xFFFB923C)
+                  : AppColors.streakPeachText,
+              labelColor: isDark
+                  ? const Color(0xFFFDBA74)
+                  : AppColors.streakPeachText,
               labelWeight: FontWeight.w600,
               leading: const Icon(
                 Icons.local_fire_department_rounded,
@@ -39,23 +49,25 @@ class StreakStatCards extends StatelessWidget {
               value: '${state.shieldsUsed}',
               label: 'Pelindung digunakan',
               onTap: onShieldTap,
-              background: AppColors.cardWhite,
-              border: AppColors.slateBorder,
-              valueColor: AppColors.slateTextDark,
-              labelColor: AppColors.slateTextMuted,
+              background: context.cardBg,
+              border: context.borderColor,
+              valueColor: context.textPrimary,
+              labelColor: context.textMuted,
               labelWeight: FontWeight.w500,
-              hasShadow: true,
+              hasShadow: !isDark,
               leading: Container(
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: isDark
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.shield_rounded,
                   size: 16,
-                  color: AppColors.streakPrimaryBlue,
+                  color: context.brandColor,
                 ),
               ),
             ),

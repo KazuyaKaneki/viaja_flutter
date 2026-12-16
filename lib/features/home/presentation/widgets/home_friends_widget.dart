@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
@@ -70,7 +71,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 InkWell(
@@ -86,7 +87,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.buttonBlue,
+                        color: context.brandColor,
                       ),
                     ),
                   ),
@@ -118,7 +119,7 @@ class HomeFriendsWidget extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: hPadding),
               child: Material(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   onTap: () => openHomeTab(context, ref, 3),
@@ -126,9 +127,9 @@ class HomeFriendsWidget extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.all(14.0),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Column(
                       children: [
@@ -144,11 +145,15 @@ class HomeFriendsWidget extends ConsumerWidget {
                                 errorBuilder: (_, _, _) => Container(
                                   width: 36,
                                   height: 36,
-                                  color: AppColors.brandBluePastel,
-                                  child: const Icon(
+                                  color: context.isDarkMode
+                                      ? context.brandColor.withValues(
+                                          alpha: 0.16,
+                                        )
+                                      : AppColors.brandBluePastel,
+                                  child: Icon(
                                     Icons.person_rounded,
                                     size: 18,
-                                    color: AppColors.brandBlue,
+                                    color: context.brandColor,
                                   ),
                                 ),
                               ),
@@ -162,7 +167,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                                     text: TextSpan(
                                       style: GoogleFonts.poppins(
                                         fontSize: 12,
-                                        color: AppColors.slateTextDark,
+                                        color: context.textPrimary,
                                       ),
                                       children: [
                                         TextSpan(
@@ -188,7 +193,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                                                   : featuredPost.title),
                                           style: GoogleFonts.poppins(
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.buttonBlue,
+                                            color: context.brandColor,
                                           ),
                                         ),
                                       ],
@@ -199,7 +204,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                                     featuredPost.timeAgo,
                                     style: GoogleFonts.poppins(
                                       fontSize: 10,
-                                      color: AppColors.slateTextLight,
+                                      color: context.textMuted,
                                     ),
                                   ),
                                 ],
@@ -213,11 +218,13 @@ class HomeFriendsWidget extends ConsumerWidget {
                                 height: 44,
                                 fit: BoxFit.cover,
                                 errorBuilder: (context, error, stack) =>
-                                    const SizedBox(
+                                    SizedBox(
                                       width: 44,
                                       height: 44,
                                       child: ColoredBox(
-                                        color: AppColors.brandBluePastel,
+                                        color: context.isDarkMode
+                                            ? context.subtleBg
+                                            : AppColors.brandBluePastel,
                                       ),
                                     ),
                               ),
@@ -241,10 +248,10 @@ class HomeFriendsWidget extends ConsumerWidget {
                             const SizedBox(width: 18),
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.chat_bubble_outline_rounded,
                                   size: 15,
-                                  color: AppColors.slateTextMuted,
+                                  color: context.textMuted,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -254,7 +261,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.slateTextMuted,
+                                    color: context.textMuted,
                                   ),
                                 ),
                               ],

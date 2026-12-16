@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/daily_mission_reward_dialog.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
@@ -64,7 +65,7 @@ class DailyMissionSection extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -75,8 +76,10 @@ class DailyMissionSection extends ConsumerWidget {
                 const SizedBox(width: 8),
                 ViajaChip(
                   label: _dailyResetLabel(),
-                  backgroundColor: AppColors.brandBluePastel,
-                  textColor: AppColors.brandBlue,
+                  backgroundColor: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
+                  textColor: context.brandColor,
                   fontSize: 11,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -91,9 +94,9 @@ class DailyMissionSection extends ConsumerWidget {
             margin: EdgeInsets.symmetric(horizontal: hPadding),
             padding: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -111,7 +114,7 @@ class DailyMissionSection extends ConsumerWidget {
                             'Progres Harian',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -122,7 +125,7 @@ class DailyMissionSection extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ],
@@ -133,9 +136,9 @@ class DailyMissionSection extends ConsumerWidget {
                       child: LinearProgressIndicator(
                         value: state.progressRatio,
                         minHeight: 4,
-                        backgroundColor: AppColors.slateDivider,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.brandBlue,
+                        backgroundColor: context.dividerColor,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          context.brandColor,
                         ),
                       ),
                     ),
@@ -148,9 +151,9 @@ class DailyMissionSection extends ConsumerWidget {
                   children: [
                     for (var i = 0; i < state.missions.length; i++) ...[
                       if (i > 0)
-                        const Divider(
+                        Divider(
                           height: 16,
-                          color: AppColors.slateDivider,
+                          color: context.dividerColor,
                         ),
                       _buildMissionRow(context, ref, state.missions[i]),
                     ],
@@ -164,15 +167,23 @@ class DailyMissionSection extends ConsumerWidget {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber.withValues(alpha: 0.14)
+                        : AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.rewardAmberBorder),
+                    border: Border.all(
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.35)
+                          : AppColors.rewardAmberBorder,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.card_giftcard_rounded,
-                        color: AppColors.rewardAmberDark,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberDark,
                         size: 18,
                       ),
                       const SizedBox(width: 8),
@@ -184,7 +195,9 @@ class DailyMissionSection extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.rewardAmberText,
+                            color: context.isDarkMode
+                                ? AppColors.rewardAmber
+                                : AppColors.rewardAmberText,
                           ),
                         ),
                       ),
@@ -193,7 +206,9 @@ class DailyMissionSection extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberText,
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText,
                         ),
                       ),
                     ],
@@ -244,7 +259,7 @@ class DailyMissionSection extends ConsumerWidget {
     WidgetRef ref,
     DailyMission item,
   ) {
-    final tileConfig = _getTileConfig(item.type);
+    final tileConfig = _getTileConfig(context, item.type);
 
     return Row(
       children: [
@@ -268,8 +283,8 @@ class DailyMissionSection extends ConsumerWidget {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: item.isCompleted
-                      ? AppColors.slateTextMuted
-                      : AppColors.slateTextDark,
+                      ? context.textMuted
+                      : context.textPrimary,
                   decoration: item.isCompleted
                       ? TextDecoration.lineThrough
                       : null,
@@ -281,7 +296,7 @@ class DailyMissionSection extends ConsumerWidget {
                 item.subtitle,
                 style: GoogleFonts.poppins(
                   fontSize: 10,
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -292,8 +307,12 @@ class DailyMissionSection extends ConsumerWidget {
         const SizedBox(width: 6),
         ViajaChip(
           label: '+${item.xpReward} XP',
-          backgroundColor: AppColors.rewardAmberPastel,
-          textColor: AppColors.rewardAmberText,
+          backgroundColor: context.isDarkMode
+              ? AppColors.rewardAmber.withValues(alpha: 0.16)
+              : AppColors.rewardAmberPastel,
+          textColor: context.isDarkMode
+              ? AppColors.rewardAmber
+              : AppColors.rewardAmberText,
           fontSize: 10,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         ),
@@ -305,8 +324,10 @@ class DailyMissionSection extends ConsumerWidget {
               key: ValueKey('daily-mission-claim-${item.id}'),
               onPressed: () => _claim(context, ref, item),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandBlue,
-                foregroundColor: AppColors.cardWhite,
+                backgroundColor: context.brandColor,
+                foregroundColor: context.isDarkMode
+                    ? const Color(0xFF082F49)
+                    : AppColors.cardWhite,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -335,8 +356,12 @@ class DailyMissionSection extends ConsumerWidget {
             item.targetProgress! > 1)
           ViajaChip(
             label: '${item.currentProgress}/${item.targetProgress}',
-            backgroundColor: AppColors.socialPinkPastel,
-            textColor: AppColors.socialPinkText,
+            backgroundColor: context.isDarkMode
+                ? AppColors.socialPink.withValues(alpha: 0.16)
+                : AppColors.socialPinkPastel,
+            textColor: context.isDarkMode
+                ? const Color(0xFFF472B6)
+                : AppColors.socialPinkText,
             fontSize: 10,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           )
@@ -346,7 +371,7 @@ class DailyMissionSection extends ConsumerWidget {
             child: OutlinedButton(
               onPressed: () => _onMissionAction(context, ref, item),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.brandBlue),
+                side: BorderSide(color: context.brandColor),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -359,7 +384,7 @@ class DailyMissionSection extends ConsumerWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
             ),
@@ -429,25 +454,36 @@ class DailyMissionSection extends ConsumerWidget {
     );
   }
 
-  _MissionTileConfig _getTileConfig(DailyMissionType type) {
+  _MissionTileConfig _getTileConfig(
+    BuildContext context,
+    DailyMissionType type,
+  ) {
     switch (type) {
       case DailyMissionType.login:
-        return const _MissionTileConfig(
+        return _MissionTileConfig(
           icon: Icons.login_rounded,
-          backgroundColor: AppColors.brandBluePastel,
-          iconColor: AppColors.brandBlue,
+          backgroundColor: context.isDarkMode
+              ? context.brandColor.withValues(alpha: 0.16)
+              : AppColors.brandBluePastel,
+          iconColor: context.brandColor,
         );
       case DailyMissionType.stamp:
-        return const _MissionTileConfig(
+        return _MissionTileConfig(
           icon: Icons.favorite_rounded,
-          backgroundColor: AppColors.socialPinkPastel,
+          backgroundColor: context.isDarkMode
+              ? AppColors.socialPink.withValues(alpha: 0.16)
+              : AppColors.socialPinkPastel,
           iconColor: AppColors.socialPink,
         );
       case DailyMissionType.share:
-        return const _MissionTileConfig(
+        return _MissionTileConfig(
           icon: Icons.share_rounded,
-          backgroundColor: AppColors.infoCyanPastel,
-          iconColor: AppColors.infoCyanDark,
+          backgroundColor: context.isDarkMode
+              ? AppColors.infoCyanDark.withValues(alpha: 0.16)
+              : AppColors.infoCyanPastel,
+          iconColor: context.isDarkMode
+              ? const Color(0xFF22D3EE)
+              : AppColors.infoCyanDark,
         );
     }
   }

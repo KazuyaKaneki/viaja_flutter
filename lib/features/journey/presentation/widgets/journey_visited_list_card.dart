@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
@@ -40,7 +41,7 @@ class JourneyVisitedListCard extends StatelessWidget {
                   'Belum ada destinasi dikunjungi.',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -102,7 +103,7 @@ class _JourneyTimelineRow extends StatelessWidget {
                           ? AppColors.coastalCoral
                           : AppColors.streakPrimaryBlue,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.white, width: 2),
+                      border: Border.all(color: context.cardBg, width: 2),
                     ),
                   ),
                   if (!isLast) ...[
@@ -111,7 +112,9 @@ class _JourneyTimelineRow extends StatelessWidget {
                       child: Container(
                         width: 2,
                         decoration: BoxDecoration(
-                          color: AppColors.coastalSkyBorder,
+                          color: context.isDarkMode
+                              ? context.borderColor
+                              : AppColors.coastalSkyBorder,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -137,7 +140,7 @@ class _JourneyTimelineRow extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.coastalSkyDeep,
+                        color: context.brandColor,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -148,7 +151,7 @@ class _JourneyTimelineRow extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -158,7 +161,7 @@ class _JourneyTimelineRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 11.5,
-                        color: AppColors.streakBodyText,
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -178,10 +181,12 @@ class _JourneyTimelineRow extends StatelessWidget {
                   fallback: Container(
                     width: 56,
                     height: 56,
-                    color: AppColors.coastalSkyLight,
-                    child: const Icon(
+                    color: context.isDarkMode
+                        ? context.subtleBg
+                        : AppColors.coastalSkyLight,
+                    child: Icon(
                       Icons.landscape_rounded,
-                      color: AppColors.streakPrimaryBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ),

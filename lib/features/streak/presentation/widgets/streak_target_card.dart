@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 
@@ -14,26 +15,27 @@ class StreakTargetCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildHeader(),
+        _buildHeader(context),
         const SizedBox(height: 10),
         if (state.milestones.isNotEmpty) ...[
-          _buildQuestCards(),
+          _buildQuestCards(context),
           const SizedBox(height: 10),
-          _buildTrack(),
+          _buildTrack(context),
           const SizedBox(height: 10),
         ],
-        _buildHint(),
+        _buildHint(context),
       ],
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.emoji_events_rounded,
           size: 17,
-          color: AppColors.rewardAmberDark,
+          color: isDark ? AppColors.rewardAmber : AppColors.rewardAmberDark,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -44,7 +46,7 @@ class StreakTargetCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ),
@@ -52,7 +54,9 @@ class StreakTargetCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.streakFlameCream,
+            color: isDark
+                ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                : AppColors.streakFlameCream,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
@@ -60,7 +64,9 @@ class StreakTargetCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.sunriseAmberDeep,
+              color: isDark
+                  ? AppColors.rewardAmber
+                  : AppColors.sunriseAmberDeep,
             ),
           ),
         ),
@@ -68,21 +74,26 @@ class StreakTargetCard extends StatelessWidget {
     );
   }
 
-  Widget _buildQuestCards() {
+  Widget _buildQuestCards(BuildContext context) {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < state.milestones.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _buildQuestCard(state.milestones[i], i)),
+            Expanded(child: _buildQuestCard(context, state.milestones[i], i)),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildQuestCard(StreakMilestone milestone, int index) {
+  Widget _buildQuestCard(
+    BuildContext context,
+    StreakMilestone milestone,
+    int index,
+  ) {
+    final isDark = context.isDarkMode;
     final status = state.milestoneStatus(milestone);
     final Color background;
     final Color borderColor;
@@ -94,19 +105,25 @@ class StreakTargetCard extends StatelessWidget {
 
     switch (status) {
       case StreakMilestoneStatus.reached:
-        background = AppColors.statMintPastel;
+        background = isDark
+            ? AppColors.successGreen.withValues(alpha: 0.16)
+            : AppColors.statMintPastel;
         borderColor = AppColors.successGreen;
         borderWidth = 1.5;
-        iconColor = AppColors.sunriseSafeGreen;
-        textColor = AppColors.statMintText;
+        iconColor = isDark
+            ? const Color(0xFF4ADE80)
+            : AppColors.sunriseSafeGreen;
+        textColor = isDark ? const Color(0xFF4ADE80) : AppColors.statMintText;
         icon = Icons.check_rounded;
         statusLabel = 'Tercapai';
       case StreakMilestoneStatus.current:
-        background = AppColors.streakFlameCream;
+        background = isDark
+            ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+            : AppColors.streakFlameCream;
         borderColor = AppColors.rewardAmber;
         borderWidth = 2;
-        iconColor = AppColors.rewardAmberDark;
-        textColor = AppColors.sunriseAmberDeep;
+        iconColor = isDark ? AppColors.rewardAmber : AppColors.rewardAmberDark;
+        textColor = isDark ? AppColors.rewardAmber : AppColors.sunriseAmberDeep;
         icon = Icons.card_giftcard_rounded;
         statusLabel = 'Aktif';
       case StreakMilestoneStatus.locked:
@@ -114,23 +131,36 @@ class StreakTargetCard extends StatelessWidget {
         icon = Icons.lock_outline_rounded;
         statusLabel = 'Terkunci';
         if (index == 1) {
-          background = AppColors.sunrisePeachSoft;
-          borderColor = AppColors.streakFlameLight;
-          iconColor = AppColors.statPeachText;
-          textColor = AppColors.statPeachText;
+          background = isDark
+              ? AppColors.streakOrange.withValues(alpha: 0.14)
+              : AppColors.sunrisePeachSoft;
+          borderColor = isDark
+              ? AppColors.streakOrange.withValues(alpha: 0.35)
+              : AppColors.streakFlameLight;
+          iconColor = isDark
+              ? const Color(0xFFFDBA74)
+              : AppColors.statPeachText;
+          textColor = isDark
+              ? const Color(0xFFFDBA74)
+              : AppColors.statPeachText;
         } else if (index >= 2) {
-          background = AppColors.coastalSkyLight;
-          borderColor = AppColors.coastalSkyStrongBorder;
-          iconColor = AppColors.durationText;
-          textColor = AppColors.coastalNavy;
+          background = isDark
+              ? context.brandColor.withValues(alpha: 0.14)
+              : AppColors.coastalSkyLight;
+          borderColor = isDark
+              ? context.brandColor.withValues(alpha: 0.35)
+              : AppColors.coastalSkyStrongBorder;
+          iconColor = isDark ? context.brandColor : AppColors.durationText;
+          textColor = isDark ? context.textPrimary : AppColors.coastalNavy;
         } else {
-          background = AppColors.slateDivider;
-          borderColor = AppColors.slateBorderLight;
-          iconColor = AppColors.streakBodyText;
-          textColor = AppColors.streakBodyText;
+          background = context.dividerColor;
+          borderColor = context.borderLight;
+          iconColor = context.textMuted;
+          textColor = context.textMuted;
         }
     }
 
+    final innerPillBg = isDark ? context.cardBg : AppColors.white;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 122),
       child: Container(
@@ -147,7 +177,7 @@ class StreakTargetCard extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: innerPillBg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, size: 16, color: iconColor),
@@ -186,7 +216,7 @@ class StreakTargetCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: innerPillBg,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -204,13 +234,13 @@ class StreakTargetCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTrack() {
+  Widget _buildTrack(BuildContext context) {
     final progress = state.milestoneTrackProgress.clamp(0.0, 1.0);
     return Container(
       width: double.infinity,
       height: 8,
       decoration: BoxDecoration(
-        color: AppColors.slateBorder,
+        color: context.borderColor,
         borderRadius: BorderRadius.circular(999),
       ),
       alignment: Alignment.centerLeft,
@@ -227,7 +257,7 @@ class StreakTargetCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHint() {
+  Widget _buildHint(BuildContext context) {
     final next = state.nextMilestone;
     final message = next == null
         ? 'Belum ada target streak aktif.'
@@ -241,7 +271,9 @@ class StreakTargetCard extends StatelessWidget {
       style: GoogleFonts.poppins(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
-        color: AppColors.sunriseAmberDeep,
+        color: context.isDarkMode
+            ? AppColors.rewardAmber
+            : AppColors.sunriseAmberDeep,
       ),
     );
   }

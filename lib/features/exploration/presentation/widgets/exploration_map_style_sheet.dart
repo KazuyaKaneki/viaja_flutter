@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
@@ -11,13 +12,10 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
   const ExplorationMapStyleSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showViajaBottomSheet<void>(
+    return showViajaAdaptivePicker<void>(
       context: context,
-      backgroundColor: AppColors.cardWhite,
-      constraints: ResponsiveLayout.sheetConstraints(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      maxDialogWidth: 420,
+      backgroundColor: context.cardBg,
       builder: (_) => const ExplorationMapStyleSheet(),
     );
   }
@@ -42,23 +40,25 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.slateBorderLight,
-                  borderRadius: BorderRadius.circular(2),
+            if (!ResponsiveLayout.isTabletOrDesktop(context)) ...[
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: context.borderLight,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
             Text(
               'Lapisan Peta',
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -88,11 +88,13 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.brandBluePastel.withValues(alpha: 0.5)
+              ? (context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.14)
+                  : AppColors.brandBluePastel.withValues(alpha: 0.5))
               : AppColors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
+            color: isSelected ? context.brandColor : context.borderColor,
           ),
         ),
         child: Row(
@@ -102,16 +104,16 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
               height: 36,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppColors.brandBluePastel
-                    : AppColors.slateDivider,
+                    ? (context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.18)
+                        : AppColors.brandBluePastel)
+                    : context.subtleBg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 _iconFor(style),
                 size: 20,
-                color: isSelected
-                    ? AppColors.brandBlue
-                    : AppColors.slateTextMuted,
+                color: isSelected ? context.brandColor : context.textMuted,
               ),
             ),
             const SizedBox(width: 12),
@@ -128,8 +130,8 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
                           ? FontWeight.w700
                           : FontWeight.w600,
                       color: isSelected
-                          ? AppColors.brandBlue
-                          : AppColors.slateTextDark,
+                          ? context.brandColor
+                          : context.textPrimary,
                     ),
                   ),
                   Text(
@@ -137,17 +139,17 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
             if (isSelected)
-              const Icon(
+              Icon(
                 Icons.check_rounded,
                 size: 18,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
           ],
         ),

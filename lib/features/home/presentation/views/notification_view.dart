@@ -6,6 +6,7 @@ import 'package:viaja_app/core/notifications/notification_redirect_handler.dart'
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
@@ -53,22 +54,32 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
         statusBarColor: AppColors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.coastalPageBg,
+        backgroundColor: context.isDarkMode
+            ? context.pageBg
+            : AppColors.coastalPageBg,
         body: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                AppColors.coastalSkyDeep,
-                AppColors.coastalSkyDeep,
-                AppColors.coastalSkyMid,
-                AppColors.coastalSkyLight,
-                AppColors.coastalPageBg,
-              ],
-              stops: [0.0, 0.20, 0.46, 0.74, 1.0],
+              colors: context.isDarkMode
+                  ? [
+                      const Color(0xFF0A2540),
+                      const Color(0xFF0C2D4E),
+                      const Color(0xFF0E1D33),
+                      context.pageBg,
+                      context.pageBg,
+                    ]
+                  : const [
+                      AppColors.coastalSkyDeep,
+                      AppColors.coastalSkyDeep,
+                      AppColors.coastalSkyMid,
+                      AppColors.coastalSkyLight,
+                      AppColors.coastalPageBg,
+                    ],
+              stops: const [0.0, 0.20, 0.46, 0.74, 1.0],
             ),
           ),
           child: Column(
@@ -124,8 +135,10 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
                                   color: i == 0
                                       ? AppColors.cardWhite
                                       : (i == 1
-                                            ? AppColors.coastalNavy
-                                            : AppColors.streakBodyText),
+                                            ? (context.isDarkMode
+                                                  ? context.textPrimary
+                                                  : AppColors.coastalNavy)
+                                            : context.textSecondary),
                                 ),
                                 const SizedBox(height: 6),
                                 NotificationGroupCard(
@@ -184,16 +197,23 @@ class _EmptyNotifications extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.coastalSkyBorder, width: 1),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A0277BD),
-            offset: Offset(0, 8),
-            blurRadius: 20,
-          ),
-        ],
+        border: Border.all(
+          color: context.isDarkMode
+              ? context.borderColor
+              : AppColors.coastalSkyBorder,
+          width: 1,
+        ),
+        boxShadow: context.isDarkMode
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x1A0277BD),
+                  offset: Offset(0, 8),
+                  blurRadius: 20,
+                ),
+              ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -202,14 +222,23 @@ class _EmptyNotifications extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.coastalSkyLight,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.coastalSkyLight,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.coastalSkyBorder, width: 1),
+              border: Border.all(
+                color: context.isDarkMode
+                    ? context.borderColor
+                    : AppColors.coastalSkyBorder,
+                width: 1,
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.notifications_none_rounded,
               size: 24,
-              color: AppColors.coastalSkyDeep,
+              color: context.isDarkMode
+                  ? context.brandColor
+                  : AppColors.coastalSkyDeep,
             ),
           ),
           const SizedBox(height: 12),
@@ -219,7 +248,7 @@ class _EmptyNotifications extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -228,7 +257,9 @@ class _EmptyNotifications extends StatelessWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.streakBodyText,
+              color: context.isDarkMode
+                  ? context.textSecondary
+                  : AppColors.streakBodyText,
             ),
           ),
         ],

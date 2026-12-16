@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_tier_badge.dart';
 
@@ -50,7 +51,7 @@ class LeagueHeroSection extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                         height: 1.3,
                       ),
                     ),
@@ -61,7 +62,7 @@ class LeagueHeroSection extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -74,8 +75,10 @@ class LeagueHeroSection extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: state.isInPromotionZone
-                            ? AppColors.successGreenText
-                            : AppColors.leagueAccentTextDeep,
+                            ? (context.isDarkMode
+                                  ? const Color(0xFF4ADE80)
+                                  : AppColors.successGreenText)
+                            : context.brandColor,
                       ),
                     ),
                   ],
@@ -89,17 +92,25 @@ class LeagueHeroSection extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.leagueTimePillBorder),
+                  border: Border.all(
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.35)
+                        : AppColors.leagueTimePillBorder,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.schedule_rounded,
                       size: 14,
-                      color: AppColors.leagueAccentTextDeep,
+                      color: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.leagueAccentTextDeep,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -107,7 +118,9 @@ class LeagueHeroSection extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.leagueAccentTextDeep,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.leagueAccentTextDeep,
                       ),
                     ),
                   ],

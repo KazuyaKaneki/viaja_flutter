@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
@@ -68,10 +71,10 @@ class ExplorationListView extends ConsumerWidget {
     return PopupMenuButton<ExplorationSortBy>(
       initialValue: currentSort,
       onSelected: onChanged,
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.slateBorder),
+        side: BorderSide(color: context.borderColor),
       ),
       elevation: 4,
       itemBuilder: (context) => [
@@ -85,8 +88,8 @@ class ExplorationListView extends ConsumerWidget {
                   ? FontWeight.w700
                   : FontWeight.w500,
               color: currentSort == ExplorationSortBy.distance
-                  ? AppColors.brandBlue
-                  : AppColors.slateTextDark,
+                  ? context.brandColor
+                  : context.textPrimary,
             ),
           ),
         ),
@@ -100,8 +103,8 @@ class ExplorationListView extends ConsumerWidget {
                   ? FontWeight.w700
                   : FontWeight.w500,
               color: currentSort == ExplorationSortBy.rating
-                  ? AppColors.brandBlue
-                  : AppColors.slateTextDark,
+                  ? context.brandColor
+                  : context.textPrimary,
             ),
           ),
         ),
@@ -115,8 +118,8 @@ class ExplorationListView extends ConsumerWidget {
                   ? FontWeight.w700
                   : FontWeight.w500,
               color: currentSort == ExplorationSortBy.xp
-                  ? AppColors.brandBlue
-                  : AppColors.slateTextDark,
+                  ? context.brandColor
+                  : context.textPrimary,
             ),
           ),
         ),
@@ -130,8 +133,8 @@ class ExplorationListView extends ConsumerWidget {
                   ? FontWeight.w700
                   : FontWeight.w500,
               color: currentSort == ExplorationSortBy.cheapest
-                  ? AppColors.brandBlue
-                  : AppColors.slateTextDark,
+                  ? context.brandColor
+                  : context.textPrimary,
             ),
           ),
         ),
@@ -139,9 +142,9 @@ class ExplorationListView extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -152,17 +155,17 @@ class ExplorationListView extends ConsumerWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 16,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ],
         ),
@@ -176,43 +179,53 @@ class ExplorationListView extends ConsumerWidget {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: isActive ? AppColors.brandBluePastel : AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
-              width: 1,
+    return Builder(
+      builder: (context) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? (context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel)
+                  : context.cardBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isActive ? context.brandColor : context.borderColor,
+                width: 1,
+              ),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 13,
-                color: isActive
-                    ? AppColors.brandBlueDark
-                    : AppColors.slateTextMuted,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 13,
                   color: isActive
-                      ? AppColors.brandBlueDark
-                      : AppColors.slateTextMuted,
+                      ? (context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark)
+                      : context.textMuted,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isActive
+                        ? (context.isDarkMode
+                              ? context.brandColor
+                              : AppColors.brandBlueDark)
+                        : context.textMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -232,7 +245,7 @@ class ExplorationListView extends ConsumerWidget {
         : ref.watch(explorationOtherRegionResultsProvider(query));
 
     return Container(
-      color: AppColors.pageBackground,
+      color: context.pageBg,
       child: Stack(
         children: [
           Positioned.fill(
@@ -273,7 +286,7 @@ class ExplorationListView extends ConsumerWidget {
                                       style: GoogleFonts.poppins(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.slateTextDark,
+                                        color: context.textPrimary,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -282,8 +295,14 @@ class ExplorationListView extends ConsumerWidget {
                                   ViajaChip(
                                     label:
                                         '${destinations.length + otherRegion.length}',
-                                    backgroundColor: AppColors.brandBluePastel,
-                                    textColor: AppColors.brandBlueDark,
+                                    backgroundColor: context.isDarkMode
+                                        ? context.brandColor.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : AppColors.brandBluePastel,
+                                    textColor: context.isDarkMode
+                                        ? context.brandColor
+                                        : AppColors.brandBlueDark,
                                     fontSize: 11,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
@@ -308,20 +327,24 @@ class ExplorationListView extends ConsumerWidget {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.brandBluePastel,
+                                    color: context.isDarkMode
+                                        ? context.brandColor.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : AppColors.brandBluePastel,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: AppColors.brandBlue,
+                                      color: context.brandColor,
                                       width: 1,
                                     ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.map_outlined,
                                         size: 14,
-                                        color: AppColors.brandBlue,
+                                        color: context.brandColor,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -329,7 +352,7 @@ class ExplorationListView extends ConsumerWidget {
                                         style: GoogleFonts.poppins(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.brandBlue,
+                                          color: context.brandColor,
                                         ),
                                       ),
                                     ],
@@ -349,10 +372,10 @@ class ExplorationListView extends ConsumerWidget {
                             Container(
                               padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
-                                color: AppColors.cardWhite,
+                                color: context.cardBg,
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: AppColors.slateBorder,
+                                  color: context.borderColor,
                                 ),
                               ),
                               child: Row(
@@ -505,11 +528,16 @@ class ExplorationListView extends ConsumerWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: AppColors.brandBlue,
+                                  const ViajaLottie(
+                                    asset: ViajaLottieAssets.loadingPaperplane,
+                                    width: 96,
+                                    height: 96,
+                                    fallback: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: AppColors.brandBlue,
+                                    ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 8),
                                   Text(
                                     'Memuat destinasi...',
                                     style: GoogleFonts.poppins(
@@ -547,7 +575,7 @@ class ExplorationListView extends ConsumerWidget {
                                     style: GoogleFonts.poppins(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.slateTextDark,
+                                      color: context.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -556,7 +584,7 @@ class ExplorationListView extends ConsumerWidget {
                                     textAlign: TextAlign.center,
                                     style: GoogleFonts.poppins(
                                       fontSize: 12,
-                                      color: AppColors.slateTextMuted,
+                                      color: context.textMuted,
                                     ),
                                   ),
                                   const SizedBox(height: 14),

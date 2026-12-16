@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class JourneyAppBar extends StatelessWidget {
   final VoidCallback onBack;
@@ -17,7 +18,9 @@ class JourneyAppBar extends StatelessWidget {
         statusBarColor: AppColors.transparent,
       ),
       child: Container(
-        color: AppColors.coastalSkyDeep,
+        color: context.isDarkMode
+            ? const Color(0xFF0A2540)
+            : AppColors.coastalSkyDeep,
         child: SafeArea(
           bottom: false,
           child: ResponsiveCenter(
@@ -106,7 +109,7 @@ class _JourneyAppBarButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.white,
+        color: context.isDarkMode ? context.elevatedBg : AppColors.white,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -114,7 +117,13 @@ class _JourneyAppBarButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, color: AppColors.coastalSkyDeep, size: iconSize),
+            child: Icon(
+              icon,
+              color: context.isDarkMode
+                  ? context.brandColor
+                  : AppColors.coastalSkyDeep,
+              size: iconSize,
+            ),
           ),
         ),
       ),

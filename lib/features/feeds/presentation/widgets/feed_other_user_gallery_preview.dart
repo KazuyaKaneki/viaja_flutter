@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -85,9 +86,9 @@ class _FeedOtherUserGalleryPreviewState
       width: double.infinity,
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
+        border: Border.all(color: context.dividerColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -117,7 +118,7 @@ class _FeedOtherUserGalleryPreviewState
                             style: GoogleFonts.poppins(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -125,9 +126,9 @@ class _FeedOtherUserGalleryPreviewState
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ],
@@ -137,7 +138,7 @@ class _FeedOtherUserGalleryPreviewState
                       'Dokumentasi visual perjalanan & checkpoint',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -146,7 +147,9 @@ class _FeedOtherUserGalleryPreviewState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? AppColors.brandBlue.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -154,7 +157,9 @@ class _FeedOtherUserGalleryPreviewState
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
               ),
@@ -212,7 +217,7 @@ class _FeedOtherUserGalleryPreviewState
                   'Belum ada foto untuk kategori ini',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -254,10 +259,10 @@ class _FeedOtherUserGalleryPreviewState
             feedPathImage(
               photo.imagePath,
               fallback: Container(
-                color: AppColors.slateDivider,
-                child: const Icon(
+                color: context.dividerColor,
+                child: Icon(
                   Icons.image_rounded,
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                 ),
               ),
             ),
@@ -343,7 +348,7 @@ class _FeedOtherPhotoDetailSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -397,7 +402,7 @@ class _FeedOtherPhotoDetailSheetState
                   width: 48,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
+                    color: context.borderColor,
                     borderRadius: BorderRadius.circular(100),
                   ),
                 ),
@@ -412,12 +417,12 @@ class _FeedOtherPhotoDetailSheetState
                   child: feedPathImage(
                     widget.photo.imagePath,
                     fallback: Container(
-                      color: AppColors.slateDivider,
-                      child: const Center(
+                      color: context.dividerColor,
+                      child: Center(
                         child: Icon(
                           Icons.broken_image_rounded,
                           size: 48,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -437,16 +442,16 @@ class _FeedOtherPhotoDetailSheetState
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.location_on_rounded,
                               size: 14,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                             const SizedBox(width: 4),
                             Expanded(
@@ -454,7 +459,7 @@ class _FeedOtherPhotoDetailSheetState
                                 widget.photo.location,
                                 style: GoogleFonts.poppins(
                                   fontSize: 12,
-                                  color: AppColors.slateTextLight,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),
@@ -463,17 +468,17 @@ class _FeedOtherPhotoDetailSheetState
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.calendar_today_rounded,
                               size: 13,
-                              color: AppColors.slateTextLight,
+                              color: context.textMuted,
                             ),
                             const SizedBox(width: 5),
                             Text(
                               widget.photo.date,
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.slateTextLight,
+                                color: context.textMuted,
                               ),
                             ),
                           ],
@@ -492,7 +497,7 @@ class _FeedOtherPhotoDetailSheetState
                       decoration: BoxDecoration(
                         color: _isLiked
                             ? AppColors.socialPink.withValues(alpha: 0.12)
-                            : AppColors.slateDivider,
+                            : context.dividerColor,
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Row(
@@ -505,7 +510,7 @@ class _FeedOtherPhotoDetailSheetState
                             size: 18,
                             color: _isLiked
                                 ? AppColors.socialPink
-                                : AppColors.slateTextMuted,
+                                : context.textMuted,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -515,7 +520,7 @@ class _FeedOtherPhotoDetailSheetState
                               fontWeight: FontWeight.w700,
                               color: _isLiked
                                   ? AppColors.socialPink
-                                  : AppColors.slateTextDark,
+                                  : context.textPrimary,
                             ),
                           ),
                         ],
@@ -530,14 +535,14 @@ class _FeedOtherPhotoDetailSheetState
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.pageBackground,
+                    color: context.pageBg,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     widget.photo.caption,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: AppColors.slateTextMedium,
+                      color: context.textSecondary,
                       height: 1.5,
                     ),
                   ),

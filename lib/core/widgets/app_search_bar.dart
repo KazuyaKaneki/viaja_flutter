@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_pressable.dart';
 
 class AppSearchBar extends StatefulWidget {
@@ -93,7 +94,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
   Widget build(BuildContext context) {
     final effectiveText = widget.controller?.text ?? widget.query ?? '';
     final hasText = effectiveText.isNotEmpty;
-    final effectiveHintColor = widget.hintColor ?? AppColors.slateTextLight;
+    final effectiveHintColor = widget.hintColor ?? context.textMuted;
     final effectiveSearchIconColor =
         widget.searchIconColor ?? effectiveHintColor;
     final radius = BorderRadius.circular(widget.borderRadius);
@@ -102,7 +103,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
       height: widget.height,
       padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: widget.backgroundColor ?? AppColors.cardWhite,
+        color: widget.backgroundColor ?? context.cardBg,
         borderRadius: radius,
         border: widget.borderColor != null
             ? Border.all(color: widget.borderColor!)
@@ -110,7 +111,9 @@ class _AppSearchBarState extends State<AppSearchBar> {
         boxShadow: widget.showShadow
             ? [
                 BoxShadow(
-                  color: AppColors.black.withValues(alpha: 0.08),
+                  color: context.isDarkMode
+                      ? Colors.black.withValues(alpha: 0.24)
+                      : AppColors.black.withValues(alpha: 0.08),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -143,7 +146,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 color: hasText
-                                    ? AppColors.slateTextDark
+                                    ? context.textPrimary
                                     : effectiveHintColor,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -173,15 +176,18 @@ class _AppSearchBarState extends State<AppSearchBar> {
                 onSubmitted: widget.onSubmitted,
                 style: GoogleFonts.poppins(
                   fontSize: 12.5,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
                 decoration: InputDecoration(
+                  filled: false,
                   hintText: widget.hintText,
                   hintStyle: GoogleFonts.poppins(
                     fontSize: 12.5,
                     color: effectiveHintColor,
                   ),
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                   isCollapsed: true,
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -197,12 +203,12 @@ class _AppSearchBarState extends State<AppSearchBar> {
                 child: InkWell(
                   onTap: widget.onClear,
                   borderRadius: BorderRadius.circular(18),
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 25,
                     height: 25,
                     child: Icon(
                       Icons.close_rounded,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                       size: 16,
                     ),
                   ),
@@ -214,7 +220,11 @@ class _AppSearchBarState extends State<AppSearchBar> {
             const SizedBox(width: 6),
             AppPressable(
               child: Material(
-                color: widget.filterBackgroundColor ?? AppColors.skyBlueBadge,
+                color:
+                    widget.filterBackgroundColor ??
+                    (context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.16)
+                        : AppColors.skyBlueBadge),
                 borderRadius: BorderRadius.circular(widget.filterBorderRadius),
                 child: InkWell(
                   onTap: widget.onFilterTap,
@@ -228,7 +238,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
                           : EdgeInsets.zero,
                       child: Icon(
                         Icons.tune_rounded,
-                        color: widget.filterIconColor ?? AppColors.brandBlue,
+                        color: widget.filterIconColor ?? context.brandColor,
                         size: widget.filterIconSize,
                       ),
                     ),

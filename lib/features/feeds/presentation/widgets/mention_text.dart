@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
@@ -30,7 +31,7 @@ class MentionTextEditingController extends TextEditingController {
         TextSpan(
           text: match.group(0),
           style: (style ?? const TextStyle()).copyWith(
-            color: AppColors.brandBlue,
+            color: context.brandColor,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -69,8 +70,8 @@ class MentionRichText extends StatelessWidget {
       spans.add(
         TextSpan(
           text: match.group(0),
-          style: const TextStyle(
-            color: AppColors.brandBlue,
+          style: TextStyle(
+            color: context.brandColor,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -213,9 +214,9 @@ class _MentionSuggestionStripState
       margin: const EdgeInsets.only(top: 6, bottom: 4),
       constraints: const BoxConstraints(maxHeight: 156),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -229,7 +230,7 @@ class _MentionSuggestionStripState
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: _suggestions.length,
         separatorBuilder: (_, _) =>
-            const Divider(height: 1, color: AppColors.slateBorder),
+            Divider(height: 1, color: context.borderColor),
         itemBuilder: (context, index) {
           final traveler = _suggestions[index];
           final handleText = traveler.handle.startsWith('@')
@@ -263,7 +264,7 @@ class _MentionSuggestionStripState
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.navyDarkText,
+                              color: context.textPrimary,
                             ),
                           ),
                           Text(
@@ -273,7 +274,7 @@ class _MentionSuggestionStripState
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                           ),
                         ],

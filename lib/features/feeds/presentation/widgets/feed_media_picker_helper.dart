@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
@@ -159,7 +160,7 @@ class FeedMediaPickerHelper {
     final ImageSource? selectedSource = await showViajaBottomSheet<ImageSource>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -175,7 +176,7 @@ class FeedMediaPickerHelper {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateDivider,
+                    color: sheetContext.dividerColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -186,7 +187,7 @@ class FeedMediaPickerHelper {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
+                  color: sheetContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -195,13 +196,15 @@ class FeedMediaPickerHelper {
                 leading: Container(
                   width: 42,
                   height: 42,
-                  decoration: const BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                  decoration: BoxDecoration(
+                    color: sheetContext.isDarkMode
+                        ? AppColors.brandBlue.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.photo_camera_rounded,
-                    color: AppColors.brandBlue,
+                    color: sheetContext.brandColor,
                     size: 22,
                   ),
                 ),
@@ -210,14 +213,14 @@ class FeedMediaPickerHelper {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.navyDarkText,
+                    color: sheetContext.textPrimary,
                   ),
                 ),
                 subtitle: Text(
                   'Buka kamera dan ambil foto baru',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: sheetContext.textMuted,
                   ),
                 ),
                 onTap: () => AppNav.pop(sheetContext, ImageSource.camera),
@@ -228,8 +231,10 @@ class FeedMediaPickerHelper {
                 leading: Container(
                   width: 42,
                   height: 42,
-                  decoration: const BoxDecoration(
-                    color: AppColors.successGreenPastel,
+                  decoration: BoxDecoration(
+                    color: sheetContext.isDarkMode
+                        ? AppColors.successGreen.withValues(alpha: 0.16)
+                        : AppColors.successGreenPastel,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -243,14 +248,14 @@ class FeedMediaPickerHelper {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.navyDarkText,
+                    color: sheetContext.textPrimary,
                   ),
                 ),
                 subtitle: Text(
                   'Pilih foto dari penyimpanan perangkat',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: sheetContext.textMuted,
                   ),
                 ),
                 onTap: () => AppNav.pop(sheetContext, ImageSource.gallery),
@@ -283,15 +288,15 @@ class FeedMediaPickerHelper {
         height: height,
         fit: fit,
         webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-        errorBuilder: (context, error, stackTrace) =>
+        errorBuilder: (ctx, error, stackTrace) =>
             errorPlaceholder ??
             Container(
               width: width,
               height: height,
-              color: AppColors.pageBackgroundAlt,
-              child: const Icon(
+              color: ctx.subtleBg,
+              child: Icon(
                 Icons.broken_image_rounded,
-                color: AppColors.slateTextLight,
+                color: ctx.textMuted,
                 size: 24,
               ),
             ),
@@ -303,15 +308,15 @@ class FeedMediaPickerHelper {
         width: width,
         height: height,
         fit: fit,
-        errorBuilder: (context, error, stackTrace) =>
+        errorBuilder: (ctx, error, stackTrace) =>
             errorPlaceholder ??
             Container(
               width: width,
               height: height,
-              color: AppColors.pageBackgroundAlt,
-              child: const Icon(
+              color: ctx.subtleBg,
+              child: Icon(
                 Icons.broken_image_rounded,
-                color: AppColors.slateTextLight,
+                color: ctx.textMuted,
                 size: 24,
               ),
             ),
@@ -323,15 +328,15 @@ class FeedMediaPickerHelper {
       width: width,
       height: height,
       fit: fit,
-      errorBuilder: (context, error, stackTrace) =>
+      errorBuilder: (ctx, error, stackTrace) =>
           errorPlaceholder ??
           Container(
             width: width,
             height: height,
-            color: AppColors.pageBackgroundAlt,
-            child: const Icon(
+            color: ctx.subtleBg,
+            child: Icon(
               Icons.broken_image_rounded,
-              color: AppColors.slateTextLight,
+              color: ctx.textMuted,
               size: 24,
             ),
           ),

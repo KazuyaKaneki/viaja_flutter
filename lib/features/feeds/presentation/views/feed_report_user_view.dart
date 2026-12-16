@@ -7,6 +7,7 @@ import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
@@ -125,7 +126,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         body: Column(
           children: [
             _buildHeader(context),
@@ -195,9 +196,9 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -222,7 +223,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                          color: context.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -231,8 +232,12 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                     const SizedBox(width: 6),
                     ViajaChip(
                       label: widget.profile.level,
-                      backgroundColor: AppColors.brandBluePastel,
-                      textColor: AppColors.brandBlueDark,
+                      backgroundColor: context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
+                      textColor: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark,
                       fontSize: 10,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -246,7 +251,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                   widget.profile.handle,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -257,7 +262,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                     widget.profile.bio,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextMedium,
+                      color: context.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -280,7 +285,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -303,13 +308,15 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.brandBluePastel.withValues(alpha: 0.35)
-                      : AppColors.cardWhite,
+                      ? (context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel.withValues(alpha: 0.35))
+                      : context.cardBg,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
-                        ? AppColors.brandBlue
-                        : AppColors.slateBorder,
+                        ? context.brandColor
+                        : context.borderColor,
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
@@ -320,8 +327,8 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                           ? Icons.radio_button_checked_rounded
                           : Icons.radio_button_off_rounded,
                       color: isSelected
-                          ? AppColors.brandBlue
-                          : AppColors.slateTextLight,
+                          ? context.brandColor
+                          : context.textMuted,
                       size: 19,
                     ),
                     const SizedBox(width: 12),
@@ -333,9 +340,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                           fontWeight: isSelected
                               ? FontWeight.w600
                               : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.navyDarkText
-                              : AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -358,7 +363,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -371,27 +376,27 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
             hintText: 'Tuliskan detail jika diperlukan...',
             hintStyle: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
-            fillColor: AppColors.cardWhite,
+            fillColor: context.cardBg,
             filled: true,
             contentPadding: const EdgeInsets.all(12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.slateBorder),
+              borderSide: BorderSide(color: context.borderColor),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.slateBorder),
+              borderSide: BorderSide(color: context.borderColor),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.brandBlue),
+              borderSide: BorderSide(color: context.brandColor),
             ),
           ),
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: AppColors.navyDarkText,
+            color: context.textPrimary,
           ),
         ),
       ],
@@ -407,7 +412,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -430,17 +435,17 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.brandBlue),
+                    border: Border.all(color: context.brandColor),
                   ),
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.add_photo_alternate_outlined,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                           size: 20,
                         ),
                         const SizedBox(height: 2),
@@ -449,7 +454,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ],
@@ -474,7 +479,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
           height: 72,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
             image: DecorationImage(
               image: FeedMediaPickerHelper.getImageProvider(imagePath),
               fit: BoxFit.cover,

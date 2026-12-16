@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class AuthHeaderWidget extends StatelessWidget {
   final String title;
@@ -50,17 +51,17 @@ class AuthHeaderWidget extends StatelessWidget {
                       ],
                     ),
                     child: Material(
-                      color: AppColors.white,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
                         onTap: onBack ?? () => AppNav.maybePop(context),
-                        child: const SizedBox(
+                        child: SizedBox(
                           width: 44,
                           height: 44,
                           child: Icon(
                             Icons.chevron_left_rounded,
-                            color: AppColors.coastalSkyDeep,
+                            color: context.brandColor,
                             size: 24,
                           ),
                         ),
@@ -73,7 +74,7 @@ class AuthHeaderWidget extends StatelessWidget {
                   height: 40,
                   padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(99),
                     boxShadow: [
                       BoxShadow(
@@ -98,7 +99,9 @@ class AuthHeaderWidget extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.coastalNavy,
+                          color: context.isDarkMode
+                              ? context.textPrimary
+                              : AppColors.coastalNavy,
                         ),
                       ),
                     ],

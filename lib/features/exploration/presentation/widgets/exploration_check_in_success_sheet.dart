@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
@@ -29,10 +32,10 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
 
     return Container(
       key: const ValueKey('checkin-success-sheet'),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
             blurRadius: 20,
@@ -53,31 +56,22 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
+                    color: context.borderColor,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              Center(
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
+              const Center(
+                child: ViajaLottie(
+                  asset: ViajaLottieAssets.successCheck,
+                  width: 68,
+                  height: 68,
+                  repeat: false,
+                  fallback: Icon(
+                    Icons.check_circle_rounded,
                     color: AppColors.successGreen,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.successGreen.withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    color: AppColors.cardWhite,
-                    size: 30,
+                    size: 48,
                   ),
                 ),
               ),
@@ -88,7 +82,7 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -104,7 +98,7 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                   Container(
@@ -113,16 +107,24 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.rewardAmberPastel,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                          : AppColors.rewardAmberPastel,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.rewardAmberBorder),
+                      border: Border.all(
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.35)
+                            : AppColors.rewardAmberBorder,
+                      ),
                     ),
                     child: Text(
                       '+$xpAwarded XP',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.rewardAmberText,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberText,
                       ),
                     ),
                   ),
@@ -142,9 +144,9 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                     horizontal: 14,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.pageBackground,
+                    color: context.pageBg,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.slateBorder),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: Row(
                     children: [
@@ -152,19 +154,23 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                         child: _MetricTile(
                           value: '+$xpAwarded XP',
                           label: 'Poin Didapat',
-                          valueColor: AppColors.rewardAmberText,
+                          valueColor: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText,
                         ),
                       ),
                       Container(
                         width: 1,
                         height: 30,
-                        color: AppColors.slateBorder,
+                        color: context.borderColor,
                       ),
-                      const Expanded(
+                      Expanded(
                         child: _MetricTile(
                           value: 'Tercatat',
                           label: 'Riwayat Kunjungan',
-                          valueColor: AppColors.successGreenDark,
+                          valueColor: context.isDarkMode
+                              ? const Color(0xFF4ADE80)
+                              : AppColors.successGreenDark,
                         ),
                       ),
                     ],
@@ -207,7 +213,7 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
@@ -216,10 +222,10 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.history_rounded,
                     size: 14,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -228,7 +234,7 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -276,7 +282,7 @@ class _MetricTile extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 10.5,
             fontWeight: FontWeight.w500,
-            color: AppColors.slateTextMuted,
+            color: context.textMuted,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

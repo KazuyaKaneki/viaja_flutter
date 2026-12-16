@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
@@ -81,7 +84,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -107,7 +110,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.slateDivider,
+                          color: context.dividerColor,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -119,7 +122,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.navyDarkText,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -163,7 +166,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -188,7 +191,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.slateDivider,
+                          color: context.dividerColor,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -200,7 +203,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.navyDarkText,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -283,7 +286,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
         hashtags.length;
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       body: Column(
         children: [
           AppSearchHeader(
@@ -295,9 +298,9 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
               controller: _searchController,
               hintText: 'Cari destinasi, traveler, atau hashtag',
               showFilter: false,
-              backgroundColor: AppColors.pageBackground,
+              backgroundColor: context.pageBg,
               showShadow: false,
-              hintColor: AppColors.slateTextMuted,
+              hintColor: context.textMuted,
               onChanged: viewModel.setSearchQuery,
               onSubmitted: viewModel.addSearchHistory,
               onClear: () {
@@ -391,10 +394,10 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                             children: [
                               for (var i = 0; i < travelers.length; i++) ...[
                                 if (i > 0)
-                                  const Divider(
+                                  Divider(
                                     height: 1,
                                     thickness: 1,
-                                    color: AppColors.slateDivider,
+                                    color: context.dividerColor,
                                     indent: 68,
                                   ),
                                 _TravelerSearchTile(
@@ -520,10 +523,10 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                           i++
                         ) ...[
                           if (i > 0)
-                            const Divider(
+                            Divider(
                               height: 1,
                               thickness: 1,
-                              color: AppColors.slateDivider,
+                              color: context.dividerColor,
                               indent: 68,
                             ),
                           _TravelerSearchTile(
@@ -587,7 +590,7 @@ class _GroupedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -624,7 +627,7 @@ class _SectionHeader extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
         ),
@@ -639,7 +642,9 @@ class _SectionHeader extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlueDark,
+                  color: context.isDarkMode
+                      ? context.brandColor
+                      : AppColors.brandBlueDark,
                 ),
               ),
             ),
@@ -664,9 +669,9 @@ class _SearchHistoryItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Material(
         color: Colors.transparent,
@@ -678,9 +683,9 @@ class _SearchHistoryItemCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.history_rounded,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                   size: 14,
                 ),
                 const SizedBox(width: 6),
@@ -693,7 +698,7 @@ class _SearchHistoryItemCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.navyDarkText,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -701,11 +706,11 @@ class _SearchHistoryItemCard extends StatelessWidget {
                 InkWell(
                   onTap: onRemove,
                   borderRadius: BorderRadius.circular(10),
-                  child: const Padding(
-                    padding: EdgeInsets.all(2),
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
                     child: Icon(
                       Icons.close_rounded,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                       size: 14,
                     ),
                   ),
@@ -740,9 +745,9 @@ class _HashtagChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.brandBlue : AppColors.cardWhite,
+          color: isActive ? AppColors.brandBlue : context.cardBg,
           border: Border.all(
-            color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
+            color: isActive ? AppColors.brandBlue : context.borderColor,
           ),
           borderRadius: BorderRadius.circular(999),
         ),
@@ -754,7 +759,11 @@ class _HashtagChip extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: isActive ? AppColors.cardWhite : AppColors.brandBlueDark,
+                color: isActive
+                    ? AppColors.cardWhite
+                    : (context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark),
               ),
             ),
             const SizedBox(width: 2),
@@ -763,7 +772,7 @@ class _HashtagChip extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                color: isActive ? AppColors.cardWhite : AppColors.navyDarkText,
+                color: isActive ? AppColors.cardWhite : context.textPrimary,
               ),
             ),
           ],
@@ -839,7 +848,7 @@ class _TravelerSearchTile extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -850,7 +859,9 @@ class _TravelerSearchTile extends StatelessWidget {
                             vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.brandBluePastel,
+                            color: context.isDarkMode
+                                ? AppColors.brandBlue.withValues(alpha: 0.16)
+                                : AppColors.brandBluePastel,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -859,7 +870,9 @@ class _TravelerSearchTile extends StatelessWidget {
                               fontSize: 9,
                               height: 1.1,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.brandBlueDark,
+                              color: context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.brandBlueDark,
                             ),
                           ),
                         ),
@@ -872,7 +885,7 @@ class _TravelerSearchTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 11.5,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -886,10 +899,14 @@ class _TravelerSearchTile extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     backgroundColor: isFollowing
-                        ? AppColors.brandBluePastel
+                        ? (context.isDarkMode
+                            ? AppColors.brandBlue.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel)
                         : AppColors.brandBlue,
                     foregroundColor: isFollowing
-                        ? AppColors.brandBlueDark
+                        ? (context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark)
                         : AppColors.cardWhite,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
@@ -938,7 +955,7 @@ class _DestinationSearchTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -967,10 +984,12 @@ class _DestinationSearchTile extends StatelessWidget {
                       path: destination.imagePath,
                       fit: BoxFit.cover,
                       fallback: Container(
-                        color: AppColors.brandBluePastel,
-                        child: const Icon(
+                        color: context.isDarkMode
+                            ? AppColors.brandBlue.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel,
+                        child: Icon(
                           Icons.landscape_rounded,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ),
                     ),
@@ -988,16 +1007,16 @@ class _DestinationSearchTile extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                          color: context.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.location_on_rounded,
                             size: 13,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                           const SizedBox(width: 3),
                           Expanded(
@@ -1007,7 +1026,7 @@ class _DestinationSearchTile extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontSize: 11.5,
-                                color: AppColors.slateTextMuted,
+                                color: context.textMuted,
                               ),
                             ),
                           ),
@@ -1027,7 +1046,7 @@ class _DestinationSearchTile extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -1038,7 +1057,7 @@ class _DestinationSearchTile extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.slateTextMuted,
+                                color: context.textMuted,
                               ),
                             ),
                           ),
@@ -1050,8 +1069,10 @@ class _DestinationSearchTile extends StatelessWidget {
                 const SizedBox(width: 8),
                 Material(
                   color: isBookmarked
-                      ? AppColors.brandBluePastel
-                      : AppColors.pageBackground,
+                      ? (context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel)
+                      : context.pageBg,
                   shape: const CircleBorder(),
                   child: InkWell(
                     onTap: onBookmark,
@@ -1065,8 +1086,8 @@ class _DestinationSearchTile extends StatelessWidget {
                             : Icons.bookmark_border_rounded,
                         size: 18,
                         color: isBookmarked
-                            ? AppColors.brandBlue
-                            : AppColors.slateTextMuted,
+                            ? context.brandColor
+                            : context.textMuted,
                       ),
                     ),
                   ),
@@ -1090,8 +1111,8 @@ class _OutlinedSectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border.all(color: AppColors.slateBorder),
+        color: context.cardBg,
+        border: Border.all(color: context.borderColor),
         borderRadius: BorderRadius.circular(16),
       ),
       child: child,
@@ -1104,18 +1125,23 @@ class _SearchEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _OutlinedSectionCard(
+    return _OutlinedSectionCard(
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
+        padding: const EdgeInsets.symmetric(vertical: 18),
         child: Column(
           children: [
-            Icon(
-              Icons.search_off_rounded,
-              color: AppColors.slateTextLight,
-              size: 25,
+            ViajaLottie(
+              asset: ViajaLottieAssets.emptySearch,
+              width: 88,
+              height: 88,
+              fallback: Icon(
+                Icons.search_off_rounded,
+                color: context.textMuted,
+                size: 28,
+              ),
             ),
-            SizedBox(height: 5),
-            _EmptyMessage(
+            const SizedBox(height: 6),
+            const _EmptyMessage(
               text: 'Tidak ada hasil yang cocok untuk pencarian ini',
             ),
           ],
@@ -1135,7 +1161,7 @@ class _EmptyMessage extends StatelessWidget {
     return Text(
       text,
       textAlign: TextAlign.center,
-      style: GoogleFonts.poppins(fontSize: 10, color: AppColors.slateTextMuted),
+      style: GoogleFonts.poppins(fontSize: 10, color: context.textMuted),
     );
   }
 }
@@ -1149,7 +1175,7 @@ class _EmptySectionNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: GoogleFonts.poppins(fontSize: 11, color: AppColors.slateTextMuted),
+      style: GoogleFonts.poppins(fontSize: 11, color: context.textMuted),
     );
   }
 }

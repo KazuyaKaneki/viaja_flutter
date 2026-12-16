@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
@@ -24,16 +25,18 @@ class ProfileBadgesShowcase extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        border: Border.all(color: context.dividerColor),
+        boxShadow: context.isDarkMode
+            ? null
+            : const [
+                BoxShadow(
+                  color: AppColors.shadowLight,
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,7 +54,7 @@ class ProfileBadgesShowcase extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -59,7 +62,7 @@ class ProfileBadgesShowcase extends StatelessWidget {
                       'Tampil di profil publik & leaderboard',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -82,13 +85,13 @@ class ProfileBadgesShowcase extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right,
                         size: 14,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ],
                   ),
@@ -103,9 +106,9 @@ class ProfileBadgesShowcase extends StatelessWidget {
                 if (i > 0) const SizedBox(width: 8),
                 Expanded(
                   child: i < badges.length
-                      ? _buildBadgeItem(badge: badges[i])
+                      ? _buildBadgeItem(context, badge: badges[i])
                       : (i == badges.length
-                            ? _buildAddSlot()
+                            ? _buildAddSlot(context)
                             : const SizedBox()),
                 ),
               ],
@@ -126,10 +129,10 @@ class ProfileBadgesShowcase extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.edit_outlined,
                         size: 13,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -137,7 +140,7 @@ class ProfileBadgesShowcase extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ),
                     ],
@@ -151,14 +154,14 @@ class ProfileBadgesShowcase extends StatelessWidget {
     );
   }
 
-  Widget _buildBadgeItem({required ProfileBadge badge}) {
+  Widget _buildBadgeItem(BuildContext context, {required ProfileBadge badge}) {
     return InkWell(
       onTap: onBadgeTap != null ? () => onBadgeTap!(badge) : null,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
         decoration: BoxDecoration(
-          color: _getBadgeBg(badge),
+          color: _getBadgeBg(context, badge),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: _getBadgeBorder(badge)),
         ),
@@ -170,13 +173,15 @@ class ProfileBadgesShowcase extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: _getBadgeGradient(badge),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.shadowLight,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ],
+                boxShadow: context.isDarkMode
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: AppColors.shadowLight,
+                          blurRadius: 4,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
               ),
               child: Icon(
                 _getBadgeIcon(badge.iconKey),
@@ -198,7 +203,7 @@ class ProfileBadgesShowcase extends StatelessWidget {
                     fontSize: 10,
                     height: 1.3,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMedium,
+                    color: context.textSecondary,
                   ),
                 ),
               ),
@@ -209,30 +214,30 @@ class ProfileBadgesShowcase extends StatelessWidget {
     );
   }
 
-  Widget _buildAddSlot() {
+  Widget _buildAddSlot(BuildContext context) {
     return InkWell(
       onTap: onAddTap ?? onViewAllTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
         decoration: BoxDecoration(
-          color: AppColors.pageBackgroundAlt,
+          color: context.subtleBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Column(
           children: [
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.slateDivider,
+                color: context.dividerColor,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add,
                 size: 18,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 6),
@@ -241,7 +246,7 @@ class ProfileBadgesShowcase extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -258,10 +263,11 @@ class ProfileBadgesShowcase extends StatelessWidget {
     );
   }
 
-  Color _getBadgeBg(ProfileBadge badge) {
+  Color _getBadgeBg(BuildContext context, ProfileBadge badge) {
     return BadgeVisualHelper.getBadgeBg(
       badge.iconKey,
       category: badge.category,
+      isDarkMode: context.isDarkMode,
     );
   }
 

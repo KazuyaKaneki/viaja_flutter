@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/league/domain/models/league_tier.dart';
 
 class LeagueTierPalette {
@@ -196,7 +197,7 @@ class _StatusMarker extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.cardWhite, width: 2),
+        border: Border.all(color: context.cardBg, width: 2),
       ),
       child: Icon(icon, size: size * 0.6, color: AppColors.cardWhite),
     );

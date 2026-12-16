@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/data/repositories/profile_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -23,7 +24,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       child: Material(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: const Key('home_almost_unlocked_card'),
@@ -32,16 +33,18 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.all(16.0),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.slateBorder),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.024),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: Border.all(color: context.borderColor),
+          boxShadow: context.isDarkMode
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.black.withValues(alpha: 0.024),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +59,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 Container(
@@ -65,7 +68,9 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                        : AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -73,7 +78,9 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.rewardAmberDark,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberDark,
                     ),
                   ),
                 ),
@@ -98,7 +105,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
+                                color: context.textPrimary,
                               ),
                             ),
                           ),
@@ -109,7 +116,11 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.rewardAmberPastel,
+                              color: context.isDarkMode
+                                  ? AppColors.rewardAmberDark.withValues(
+                                      alpha: 0.18,
+                                    )
+                                  : AppColors.rewardAmberPastel,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -117,7 +128,9 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 8,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.rewardAmberText,
+                                color: context.isDarkMode
+                                    ? AppColors.rewardAmber
+                                    : AppColors.rewardAmberText,
                               ),
                             ),
                           ),
@@ -128,7 +141,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                         'Kunjungi ${badge.remainingProgress} ${badge.progressUnit}${(badge.progressCurrent ?? 0) > 0 ? ' lagi' : ''} untuk membuka lencana ini.',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -142,7 +155,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
               child: LinearProgressIndicator(
                 value: badge.progressRatio,
                 minHeight: 6,
-                backgroundColor: AppColors.slateDivider,
+                backgroundColor: context.dividerColor,
                 valueColor: const AlwaysStoppedAnimation<Color>(
                   AppColors.rewardAmberDark,
                 ),
@@ -214,13 +227,13 @@ class _BadgeEmblem extends StatelessWidget {
               height: 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.cardWhite,
-                border: Border.all(color: AppColors.slateBorder),
+                color: context.cardBg,
+                border: Border.all(color: context.borderColor),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_rounded,
                 size: 10,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ),

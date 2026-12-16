@@ -6,7 +6,7 @@ import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
@@ -127,7 +127,7 @@ class EventExpeditionView extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         bottomNavigationBar: ExpeditionBottomBar(
           label: ctaLabel,
           icon: ctaIcon,
@@ -278,7 +278,7 @@ class EventExpeditionView extends ConsumerWidget {
         textAlign: TextAlign.center,
         style: GoogleFonts.poppins(
           fontSize: 11.5,
-          color: AppColors.slateTextLight,
+          color: context.textMuted,
         ),
       ),
     );

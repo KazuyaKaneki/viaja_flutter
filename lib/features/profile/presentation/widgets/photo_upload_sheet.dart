@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -41,7 +42,7 @@ class PhotoUploadSheet extends StatefulWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -154,7 +155,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 width: 48,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: context.borderColor,
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),
@@ -166,7 +167,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -202,7 +203,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.5,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                   Text(
@@ -210,7 +211,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ],
@@ -229,17 +230,23 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel.withValues(alpha: 0.5),
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.14)
+                      : AppColors.brandBluePastel.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.brandBluePastel),
+                  border: Border.all(
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.35)
+                        : AppColors.brandBluePastel,
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
                       size: 16,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -247,7 +254,9 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                         'Maksimal 4 foto (format JPG/PNG maks. 10MB per foto). Pastikan foto jelas dan orisinal.',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.brandBlueDark,
+                          color: context.isDarkMode
+                              ? context.textSecondary
+                              : AppColors.brandBlueDark,
                           height: 1.3,
                         ),
                       ),
@@ -341,7 +350,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextMuted,
+                      color: context.textSecondary,
                     ),
                   ),
                 ),
@@ -366,9 +375,9 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
         height: 106,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.pageBackgroundAlt,
+          color: context.subtleBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.slateDivider),
+          border: Border.all(color: context.dividerColor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,11 +385,13 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
             Container(
               width: 36,
               height: 36,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.brandBluePastel,
+                color: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
               ),
-              child: Icon(icon, size: 18, color: AppColors.brandBlue),
+              child: Icon(icon, size: 18, color: context.brandColor),
             ),
             const SizedBox(height: 6),
             Text(
@@ -388,7 +399,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -398,7 +409,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
               subtitle,
               style: GoogleFonts.poppins(
                 fontSize: 10,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
                 height: 1.2,
               ),
               maxLines: 2,
@@ -417,11 +428,11 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
         fit: BoxFit.cover,
         filterQuality: FilterQuality.high,
         errorBuilder: (ctx, err, stack) => Container(
-          color: AppColors.slateDivider,
-          child: const Icon(
+          color: ctx.dividerColor,
+          child: Icon(
             Icons.image,
             size: 24,
-            color: AppColors.slateTextLight,
+            color: ctx.textMuted,
           ),
         ),
       );
@@ -431,11 +442,11 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
       fit: BoxFit.cover,
       filterQuality: FilterQuality.high,
       errorBuilder: (ctx, err, stack) => Container(
-        color: AppColors.slateDivider,
-        child: const Icon(
+        color: ctx.dividerColor,
+        child: Icon(
           Icons.image,
           size: 24,
-          color: AppColors.slateTextLight,
+          color: ctx.textMuted,
         ),
       ),
     );
@@ -508,17 +519,19 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
           aspectRatio: 1,
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.brandBluePastel.withValues(alpha: 0.3),
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.14)
+                  : AppColors.brandBluePastel.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.brandBlue),
+              border: Border.all(color: context.brandColor),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.camera_alt_outlined,
                   size: 16,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -526,7 +539,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                   style: GoogleFonts.poppins(
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
               ],
@@ -539,16 +552,16 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
         aspectRatio: 1,
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.pageBackgroundAlt,
+            color: context.subtleBg,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           alignment: Alignment.center,
           child: Text(
             'Slot ${index + 1}',
             style: GoogleFonts.poppins(
               fontSize: 9,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
           ),
         ),

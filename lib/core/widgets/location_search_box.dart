@@ -8,7 +8,7 @@ import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/geo_search_history.dart';
 import 'package:viaja_app/core/geo/geo_search_service.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 /// Reusable place search: a text field with a result list under it.
 ///
@@ -171,7 +171,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
   Widget _buildField() {
     const radius = BorderRadius.all(Radius.circular(12));
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       elevation: 3,
       borderRadius: radius,
       child: SizedBox(
@@ -183,23 +183,24 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
           autofocus: widget.autofocus,
           onChanged: _onChanged,
           textInputAction: TextInputAction.search,
-          cursorColor: AppColors.brandBlue,
+          cursorColor: context.brandColor,
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
           decoration: InputDecoration(
+            filled: false,
             isDense: true,
             hintText: widget.hint,
             hintStyle: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search_rounded,
               size: 20,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
             suffixIcon: _controller.text.isEmpty
                 ? null
@@ -207,13 +208,21 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
                     key: const ValueKey('location-search-clear'),
                     tooltip: 'Hapus pencarian',
                     onPressed: _clear,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       size: 18,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
             border: const OutlineInputBorder(
+              borderRadius: radius,
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: radius,
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: const OutlineInputBorder(
               borderRadius: radius,
               borderSide: BorderSide.none,
             ),
@@ -225,7 +234,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
 
   Widget _buildPanel() {
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       elevation: 3,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
@@ -327,7 +336,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
               ),
             ),
@@ -340,7 +349,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
             ),
@@ -375,7 +384,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: AppColors.brandBlue),
+            Icon(icon, size: 20, color: context.brandColor),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -388,7 +397,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                   if (subtitle.isNotEmpty)
@@ -398,7 +407,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                 ],
@@ -420,7 +429,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
         style: GoogleFonts.poppins(
           fontSize: 12,
           fontWeight: FontWeight.w500,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
     );
@@ -435,7 +444,7 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
         textAlign: TextAlign.right,
         style: GoogleFonts.poppins(
           fontSize: 9,
-          color: AppColors.slateTextLight,
+          color: context.textMuted,
         ),
       ),
     );
